@@ -11,11 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Montserrat:wght@800&family=Pacifico&family=Bebas+Neue&family=Playfair+Display:wght@700&family=Baloo+2:wght@700&family=Give+You+Glory&family=Yesteryear&family=Mea+Culpa&family=Caveat:wght@400..700&family=Kalam:wght@400;700&family=Dancing+Script:wght@400..700&family=Marck+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/motion.css">
-<link rel="stylesheet" href="css/emoji.css">
-<link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="base.css?v=20261214b">
+<link rel="stylesheet" href="home.css?v=20261214b">
+<link rel="stylesheet" href="motion.css?v=20261214b">
+<link rel="stylesheet" href="emoji.css?v=20261214b">
+<link rel="stylesheet" href="font.css?v=20261214b">
 </head>
 <body>
 <div class="app">
@@ -37,7 +37,7 @@
   <div class="ml-home-grid">
     <button class="ml-tool-card" id="openFontMiniApp" type="button"><div class="ml-tool-icon">🔤</div><div class="ml-tool-copy"><div class="ml-tool-name">Font</div><div class="ml-tool-desc">Harf yaratish: PNG va animatsiyali</div></div><div class="ml-tool-arrow">›</div></button>
   </div>
-  <div class="ml-home-footer">MotionLab • Telegram Creative Tools</div>
+  <div class="ml-home-footer">MotionLab • Telegram Creative Tools • build 20261214b</div>
 </div>
 
 <!-- ===== Motion ===== -->
@@ -377,7 +377,7 @@
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px"><button id="fontBackBtn" style="border:0;background:#202633;color:#fff;border-radius:14px;padding:11px 15px;font-size:18px">←</button><div><div style="font-size:23px;font-weight:800">🔤 Font</div><div style="opacity:.6;font-size:12px">Harf yaratish</div></div></div>
 <div id="fontHome" style="display:grid;gap:12px">
 <button class="font-card" data-font-mode="png"><span>🖼️</span><span><b>PNG Harf</b><small>Oddiy yoki AI orqali harf yaratish</small></span></button>
-<button class="font-card" data-font-mode="anim"><span>🎬</span><span><b>Animatsiyali Harf</b><small>WEBM yoki TGS uchun</small></span></button></div>
+<button class="font-card" data-font-mode="anim"><span>🎬</span><span><b>Animatsiyali Harf</b><small>Video stiker (WEBM) uchun</small></span></button></div>
 <div id="fontPanel" style="display:none"><button id="fontPanelBack" class="font-back">← Orqaga</button>
 <div id="fontPngPanel" style="display:none"><h3>🖼️ PNG Harf</h3><div class="font-tabs"><button class="active" data-png-kind="simple">Oddiy</button><button data-png-kind="ai">🤖 AI</button></div>
 <label>Harf</label><input id="fontLetter" maxlength="2" value="A" class="font-input"><label>Font</label><select id="fontFamily" class="font-input"><optgroup label="Tizim fontlari"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Courier New</option><option>Impact</option><option>Trebuchet MS</option></optgroup><optgroup label="Google Fonts"><option value="Montserrat">Montserrat</option><option value="Pacifico">Pacifico</option><option value="Bebas Neue">Bebas Neue</option><option value="Playfair Display">Playfair Display</option><option value="Baloo 2">Baloo 2</option></optgroup><optgroup label="🌸 Gulli / Dekorativ"><option value="Give You Glory">Give You Glory</option><option value="Yesteryear">Yesteryear</option><option value="Mea Culpa">Mea Culpa</option></optgroup></select>
@@ -398,10 +398,11 @@
 <button id="fontBulkExport" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 O‘zbek alifbosi + raqamlar (0-9) — ZIP</button>
 <div id="fontBulkStatus" style="opacity:.6;font-size:12px;margin-top:8px;text-align:center"></div></div>
 <div id="fontAnimPanel" style="display:none"><h3>🎬 Animatsiyali Harf</h3><div class="font-tabs"><button class="active" data-anim-kind="mockup">Oddiy Mockup</button><button data-anim-kind="template">✨ Namuna / AI</button></div>
-<label>Harf</label><input id="animLetter" maxlength="1" value="A" class="font-input"><label>Font</label><select id="animFontFamily" class="font-input"><optgroup label="Tizim fontlari"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Courier New</option><option>Impact</option><option>Trebuchet MS</option></optgroup><optgroup label="Google Fonts"><option value="Montserrat">Montserrat</option><option value="Pacifico">Pacifico</option><option value="Bebas Neue">Bebas Neue</option><option value="Playfair Display">Playfair Display</option><option value="Baloo 2">Baloo 2</option></optgroup><optgroup label="🌸 Gulli / Dekorativ"><option value="Give You Glory">Give You Glory</option><option value="Yesteryear">Yesteryear</option><option value="Mea Culpa">Mea Culpa</option></optgroup></select><label>Rang</label><input id="animColor" type="color" value="#ff4fa3" class="font-input" style="height:46px;padding:4px"><label>Animatsiya joyi</label><div class="font-choice"><button class="active" data-anim-place="inside">Harf ichida</button><button data-anim-place="behind">Orqa fonda</button></div><label>Effekt</label><div class="font-effects"><button data-effect="none">Yo‘q</button><button class="active" data-effect="shine">✨ Shine</button><button data-effect="glow">💫 Glow</button><button data-effect="wave">🌊 Wave</button><button data-effect="rainbow">🌈 Rainbow</button><button data-effect="flowers">🌸 Gullar</button><button data-effect="snow">❄️ Qor</button><button data-effect="sparkle">✨ Yulduzchalar</button><button data-effect="confetti">🎊 Konfetti</button><button data-effect="hearts">💖 Yuraklar</button></div>
+<label>Harf yoki qisqa matn</label><input id="animLetter" maxlength="24" value="A" class="font-input"><label>Font</label><select id="animFontFamily" class="font-input"><optgroup label="Tizim fontlari"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Courier New</option><option>Impact</option><option>Trebuchet MS</option></optgroup><optgroup label="Google Fonts"><option value="Montserrat">Montserrat</option><option value="Pacifico">Pacifico</option><option value="Bebas Neue">Bebas Neue</option><option value="Playfair Display">Playfair Display</option><option value="Baloo 2">Baloo 2</option></optgroup><optgroup label="🌸 Gulli / Dekorativ"><option value="Give You Glory">Give You Glory</option><option value="Yesteryear">Yesteryear</option><option value="Mea Culpa">Mea Culpa</option></optgroup></select><label>Rang</label><input id="animColor" type="color" value="#ff4fa3" class="font-input" style="height:46px;padding:4px"><label>Animatsiya joyi</label><div class="font-choice"><button class="active" data-anim-place="inside">Harf ichida</button><button data-anim-place="behind">Orqa fonda</button></div><label>Effekt</label><div class="font-effects"><button data-effect="none">Yo‘q</button><button class="active" data-effect="shine">✨ Shine</button><button data-effect="glow">💫 Glow</button><button data-effect="wave">🌊 Wave</button><button data-effect="rainbow">🌈 Rainbow</button><button data-effect="flowers">🌸 Gullar</button><button data-effect="snow">❄️ Qor</button><button data-effect="sparkle">✨ Yulduzchalar</button><button data-effect="confetti">🎊 Konfetti</button><button data-effect="hearts">💖 Yuraklar</button></div>
 <label>Harf harakati</label><div class="font-choice" id="fontMotionChoice"><button class="active" data-motion="none">Yo‘q</button><button data-motion="bounce">🏀 Sakrash</button><button data-motion="rotate3d">🔄 3D aylanish</button><button data-motion="zoom">🔍 Zoom-reveal</button></div>
 <canvas id="fontAnimCanvas" width="512" height="512"></canvas><button id="fontWebmExport" class="font-primary">↓ WEBM yaratish</button>
-<button id="fontWebmPack" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 To‘plamga qo‘shish (video stiker)</button></div>
+<button id="fontWebmPack" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 To‘plamga qo‘shish (video stiker)</button>
+<div id="fontAnimStatus" style="opacity:.8;font-size:12px;margin-top:8px;text-align:center;min-height:16px;word-break:break-word"></div></div>
 <div class="packbox" style="margin-top:16px">
 <h4>📦 Telegram to‘plami</h4>
 <div class="packrow" style="grid-template-columns:1fr"><input class="packinput" id="fontPackTitle" maxlength="64" value="Font Letters" placeholder="To‘plam nomi (title)"></div>
@@ -409,14 +410,14 @@
 <div id="fontPackStatus" style="opacity:.75;font-size:12px;margin-top:8px;text-align:center;min-height:16px"></div>
 </div></div></section>
 
-<script src="config.js"></script>
-<script src="js/common.js"></script>
-<script src="js/motion.js"></script>
-<script src="js/emoji-grid.js"></script>
-<script src="js/emoji-title.js"></script>
-<script src="js/emoji-menu.js"></script>
-<script src="js/logo-animation.js"></script>
-<script src="js/font.js"></script>
-<script src="js/navigation.js"></script>
+<script src="config.js?v=20261214b"></script>
+<script src="common.js?v=20261214b"></script>
+<script src="motion.js?v=20261214b"></script>
+<script src="emoji-grid.js?v=20261214b"></script>
+<script src="emoji-title.js?v=20261214b"></script>
+<script src="emoji-menu.js?v=20261214b"></script>
+<script src="logo-animation.js?v=20261214b"></script>
+<script src="font.js?v=20261214b"></script>
+<script src="navigation.js?v=20261214b"></script>
 </body>
 </html>

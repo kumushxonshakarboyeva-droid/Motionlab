@@ -1,0 +1,15 @@
+/* ===== MotionLab Home Hub ===== */
+#motion-view,#emoji-view,#logospin-view{min-height:100%}
+#ml-home{min-height:100vh;background:var(--bg,#0b0d14);color:var(--text,#f5f7ff);padding:22px 16px 32px;box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.ml-home-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.ml-home-logo{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#8b5cf6,#ec4899);font-size:24px;font-weight:900;box-shadow:0 8px 28px rgba(139,92,246,.28)}
+.ml-home-title{font-size:25px;font-weight:850;line-height:1.05}.ml-home-sub{font-size:13px;color:#8f96a8;margin-top:5px}
+.ml-home-section{font-size:12px;font-weight:800;letter-spacing:.08em;color:#8f96a8;margin:20px 4px 9px;text-transform:uppercase}
+.ml-home-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.ml-tool-card{position:relative;width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:15px;background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.025));display:flex;align-items:center;gap:14px;text-align:left;color:inherit;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease;-webkit-tap-highlight-color:transparent}
+.ml-tool-card:active{transform:scale(.985)}.ml-tool-card:hover{border-color:rgba(155,134,255,.5);background:rgba(155,134,255,.08)}
+.ml-tool-icon{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:grid;place-items:center;font-size:23px;background:rgba(155,134,255,.12);border:1px solid rgba(155,134,255,.16)}
+.ml-tool-copy{min-width:0}.ml-tool-name{font-size:16px;font-weight:800}.ml-tool-desc{font-size:12px;line-height:1.35;color:#8f96a8;margin-top:4px}.ml-tool-arrow{margin-left:auto;color:#697083;font-size:23px}
+.ml-home-footer{text-align:center;color:#62697a;font-size:11px;margin-top:22px}
+.ml-home-back{position:sticky;top:0;z-index:30;display:none;margin:-5px 0 12px;padding:10px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(11,13,20,.88);color:#fff;font-weight:700;backdrop-filter:blur(10px)}
+@media (min-width:620px){.ml-home-grid{grid-template-columns:1fr 1fr}#ml-home{max-width:860px;margin:auto}.ml-tool-card{min-height:86px}}
