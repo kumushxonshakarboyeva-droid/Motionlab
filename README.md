@@ -1,80 +1,50 @@
-# MotionLab — Recraft AI Backend
+# MotionLab
 
-Bu kichik backend Font mini-ilovasidagi "AI" tugmasini haqiqiy ishlaydigan qiladi.
-Vazifasi: **Recraft API kalitini yashirin saqlash** va frontenddan kelgan so'rovni
-Recraft'ga yo'naltirish.
+Telegram Mini App. Bo‘limlar: **Motion**, **Emoji** (Grid + Emoji Title bitta menyuda, ikki ustun), **Logo Animation**, **Font**.
 
-## 1. O'rnatish (local test uchun)
+## Tuzilma
 
-```bash
-npm install
-cp .env.example .env
-# .env faylini oching va RECRAFT_API_KEY qatoriga o'z kalitingizni yozing
-npm start
+```
+index.html            sahifa skeleti (bosh sahifa + bo‘limlar markupi)
+config.js             backend (Railway) manzili — faqat shu qatorni o‘zgartiring
+css/
+  base.css            umumiy: ranglar, forma elementlari, tugmalar, pack maydonlari
+  home.css            bosh sahifa kartalari
+  motion.css          Motion: preview, timeline, panel
+  emoji.css           Emoji menyusi: ikki ustun / telefonda almashtirgich
+  font.css            Font mini-ilova
+js/
+  common.js           backend manzili, mlFetch, mlCreateEmojiPack (umumiy)
+  motion.js           Motion (effektlar, eksport, sticker pack)
+  emoji-grid.js       Emoji menyusi, 1-ustun: Grid (rasm / video kadri / animatsiyali matn)
+  emoji-title.js      Emoji menyusi, 2-ustun: Emoji Title
+  emoji-menu.js       ikki ustunni boshqarish
+  logo-animation.js   Logo Animation (360° aylanish)
+  font.js             Font (PNG va animatsiyali harf)
+  navigation.js       bosh sahifa <-> bo‘limlar
+backend/              FastAPI (Railway): main.py, validators.py, Dockerfile, ...
 ```
 
-Server `http://localhost:3000` da ishga tushadi.
-Tekshirish: `curl http://localhost:3000/health` → `{"ok":true}` qaytarishi kerak.
+## Joylash
 
-## 2. API kalitini qayerdan olish
+- **Frontend (GitHub Pages):** `index.html`, `config.js`, `css/`, `js/` papkalarini repo ildiziga qo‘ying.
+- **Backend (Railway):** `backend/` papkasini deploy qiling (Dockerfile bor, ffmpeg o‘rnatiladi).
+  Variables: `BOT_TOKEN`, `BOT_USERNAME`, `ALLOWED_ORIGINS=https://LOGIN.github.io`, ixtiyoriy `RECRAFT_API_KEY`.
+- BotFather’da Mini App URL’ini GitHub Pages manziliga qo‘ying.
+- Tekshirish: `<backend>/health` → `telegram_configured: true`, `ffmpeg: true`.
 
-1. https://www.recraft.ai ga kiring, hisobingizga login qiling
-2. Profil sahifasiga o'ting → API bo'limi → **Generate** tugmasini bosing
-   (balansingizda kredit bo'lishi kerak)
-3. Chiqqan tokenni `.env` faylidagi `RECRAFT_API_KEY` ga qo'ying
+## Emoji to‘plamlari
 
-**MUHIM:** Bu kalitni hech qachon frontend (HTML/JS) fayliga yozmang — faqat
-shu backendning `.env` faylida saqlanadi.
+Grid va Emoji Title bo‘laklarni 100×100 qilib, bitta so‘rovda **custom emoji** to‘plami sifatida yaratadi
+(`sticker_type=custom_emoji`). Animatsiyali bo‘laklar serverda shaffof VP9 WebM qilinadi, shuning uchun
+animatsiyali rejim va to‘plam yaratish faqat Telegram ichida ishlaydi. Custom emojini matnda ishlatish Telegram Premium talab qiladi.
 
-## 3. Deploy qilish (bepul variantlar)
+## Backend endpointlari
 
-Eng oson yo'l — **Render.com** yoki **Railway.app**:
-
-1. Bu papkani (yoki butun loyihani) GitHub'ga yuklang
-2. Render/Railway'da "New Web Service" → repo'ni tanlang
-3. Build command: `npm install`, Start command: `npm start`
-4. Environment Variables bo'limiga `RECRAFT_API_KEY` ni qo'shing
-5. Deploy tugagach sizga shunday URL beriladi:
-   `https://sizning-servis-nomi.onrender.com`
-
-## 4. Frontendni ulash
-
-`motionlab-font-preview.html` faylida quyidagi qatorni toping:
-
-```js
-const RECRAFT_BACKEND_URL = 'https://YOUR-BACKEND-URL.example.com/api/generate-letter';
-```
-
-va `YOUR-BACKEND-URL.example.com` o'rniga yuqorida olgan haqiqiy backend
-manzilingizni yozing (masalan `sizning-servis-nomi.onrender.com`).
-
-## 5. Endpoint
-
-`POST /api/generate-letter`
-
-So'rov tanasi (JSON):
-```json
-{ "letter": "G‘", "prompt": "glossy 3D chrome style", "style": "digital_illustration" }
-```
-- `letter` — ixtiyoriy, harf/belgi (agar `prompt` berilmasa, avtomatik prompt tuziladi)
-- `prompt` — ixtiyoriy, foydalanuvchi yozgan uslub tavsifi
-- `style` — ixtiyoriy, Recraft uslub kodi (masalan `digital_illustration`,
-  `vector_illustration`, `realistic_image`)
-
-Javob:
-```json
-{ "url": "https://...recraft-generated-image.png" }
-```
-
-## 6. Xarajat haqida eslatma
-
-Recraft har bir generatsiya uchun kredit sarflaydi (kuniga 30 ta bepul kredit
-bor). Backend ichida oddiy so'rov cheklovi (rate limit) o'rnatilgan —
-bitta foydalanuvchidan daqiqasiga 12 tadan ortiq so'rovga ruxsat bermaydi,
-lekin ishlab chiqarishda (production) buni Redis kabi vositalar bilan
-kuchaytirish tavsiya etiladi.
-
-
-### Shaffof WEBM eksporti
-
-Sticker muharriridagi animatsion eksport `/api/render/transparent-webm` endpointiga ulanadi. Telegram `initData` `X-Telegram-Init-Data` headerida yuboriladi. Render serverida FFmpeg va `libvpx-vp9` encoderi bo‘lishi kerak. WEBM eksporti hozircha faylni yuklab beradi; sticker pack'iga avtomatik qo‘shish keyingi bosqich. Alpha kanali Telegram ichida alohida tasdiqlanishi kerak.
+| Endpoint | Kim ishlatadi |
+|---|---|
+| `POST /api/create-sticker-pack` | Motion, Grid, Emoji Title (butun to‘plam bir so‘rovda; `custom_emoji` yoki oddiy) |
+| `POST /api/render/transparent-webm` | Motion, Grid (kadrlar → shaffof VP9 WebM, 100 yoki 512 px) |
+| `POST /api/stickers/upload` | Font PNG (bitta 512 px statik stiker qo‘shadi, to‘plam bo‘lmasa yaratadi) |
+| `POST /api/stickers/upload-video` | Logo Animation, Font animatsiya (brauzer WebM’ini FFmpeg bilan 512×512 VP9 ≤3 s ≤256 KB ga keltirib, to‘plamga qo‘shadi) |
+| `POST /api/generate-letter` | Font AI (Recraft) |
