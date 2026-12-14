@@ -1,0 +1,13 @@
+/* Emoji menyusi: Grid + Emoji Title (ikki ustun) */
+.app.is-wide{width:min(980px,100%)}
+.emoji-switch{display:flex;gap:8px;padding:12px 12px 0}
+.emoji-switch button{flex:1;height:42px;border:1px solid var(--line);border-radius:12px;background:#171925;color:#e2e3ec;font-weight:700}
+.emoji-switch button.active{background:#2b2255;border-color:#8a6cff;color:#fff}
+.emoji-col{display:none}
+.emoji-col.active{display:block}
+@media(min-width:900px){
+  .emoji-switch{display:none}
+  .emoji-cols{display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:start}
+  .emoji-col,.emoji-col.active{display:block}
+  .emoji-col + .emoji-col{border-left:1px solid var(--line)}
+}
