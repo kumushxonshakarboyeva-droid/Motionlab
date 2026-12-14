@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import shutil
@@ -15,6 +16,8 @@ import httpx
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.exception_handlers import http_exception_handler
 from pydantic import BaseModel, Field
 
 from validators import StickerError, inspect_static_sticker
@@ -37,6 +40,17 @@ app = FastAPI(
     title="MotionLab Telegram Sticker Backend",
     version="2.0.0",
 )
+
+logger = logging.getLogger("motionlab")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def log_http_exception(request, exc):
+    # Put the reason for 4xx/5xx answers in the deploy log (it was only sent to the client).
+    if exc.status_code >= 400:
+        logger.warning("%s %s -> %s: %s", request.method, request.url.path, exc.status_code, exc.detail)
+    return await http_exception_handler(request, exc)
+
 
 # GitHub Pages origin. If your Pages URL uses another GitHub account,
 # set ALLOWED_ORIGINS in Render.
