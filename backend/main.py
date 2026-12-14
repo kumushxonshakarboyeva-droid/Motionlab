@@ -756,52 +756,34 @@ async def render_transparent_webm(
         )
 
 
-@app.post("/api/bg/remove")
-async def background_remove_not_configured():
-    raise HTTPException(
-        status_code=501,
-        detail="Rasm fonini olib tashlash xizmati hozircha ulanmagan.",
+async def _put_in_pack(user: dict, short_name: str, title: str, item: dict, files: list) -> str:
+    """Add ONE sticker to the user's regular pack; create the pack if it does not exist yet."""
+    exists = True
+    try:
+        await telegram_api("getStickerSet", data={"name": short_name})
+    except HTTPException as exc:
+        if "STICKERSET_INVALID" in str(exc.detail).upper():
+            exists = False
+        else:
+            raise
+
+    if exists:
+        await telegram_api(
+            "addStickerToSet",
+            data={"user_id": str(user["id"]), "name": short_name,
+                  "sticker": json.dumps(item, ensure_ascii=False)},
+            files=files,
+        )
+        return "added"
+
+    await telegram_api(
+        "createNewStickerSet",
+        data={"user_id": str(user["id"]), "name": short_name, "title": title,
+              "sticker_type": "regular",
+              "stickers": json.dumps([item], ensure_ascii=False)},
+        files=files,
     )
-
-
-@app.post("/api/video/bg/remove")
-async def video_background_remove_not_configured():
-    raise HTTPException(
-        status_code=501,
-        detail="Video fonini olib tashlash xizmati ulanmagan. FFmpeg va video segmentatsiya xizmati kerak.",
-    )
-
-
-@app.get("/api/sets/list")
-async def sticker_sets_list_not_configured():
-    raise HTTPException(
-        status_code=501,
-        detail="To‘plamlar ro‘yxati uchun foydalanuvchi to‘plamlarini saqlaydigan ma’lumotlar bazasi kerak.",
-    )
-
-
-@app.post("/api/sets/create")
-async def sticker_sets_create_not_configured():
-    raise HTTPException(
-        status_code=501,
-        detail="To‘plam boshqaruvi hali ulanmagan. Telegram Bot API va doimiy saqlash qatlami kerak.",
-    )
-
-
-@app.post("/api/sets/copy")
-async def sticker_sets_copy_not_configured():
-    raise HTTPException(
-        status_code=501,
-        detail="To‘plam nusxalash funksiyasi hali ulanmagan.",
-    )
-
-
-@app.post("/api/sets/combine")
-async def sticker_sets_combine_not_configured():
-    raise HTTPException(
-        status_code=501,
-        detail="To‘plamlarni birlashtirish funksiyasi hali ulanmagan.",
-    )
+    return "created"
 
 
 @app.post("/api/stickers/upload")
@@ -831,33 +813,7 @@ async def sticker_upload(
 
     item = {"sticker": "attach://file0", "format": "static", "emoji_list": [emoji]}
     files = [("file0", (f"sticker.{ext}", content, mime))]
-
-    exists = True
-    try:
-        await telegram_api("getStickerSet", data={"name": short_name})
-    except HTTPException as exc:
-        if "STICKERSET_INVALID" in str(exc.detail).upper():
-            exists = False
-        else:
-            raise
-
-    if exists:
-        await telegram_api(
-            "addStickerToSet",
-            data={"user_id": str(user["id"]), "name": short_name,
-                  "sticker": json.dumps(item, ensure_ascii=False)},
-            files=files,
-        )
-        action = "added"
-    else:
-        await telegram_api(
-            "createNewStickerSet",
-            data={"user_id": str(user["id"]), "name": short_name, "title": title,
-                  "sticker_type": "regular",
-                  "stickers": json.dumps([item], ensure_ascii=False)},
-            files=files,
-        )
-        action = "created"
+    action = await _put_in_pack(user, short_name, title, item, files)
 
     return {
         "ok": True,
@@ -868,9 +824,83 @@ async def sticker_upload(
     }
 
 
-@app.post("/api/stickers/upload-animated")
-async def animated_sticker_upload_not_configured():
-    raise HTTPException(
-        status_code=501,
-        detail="PNG kadrlarni shaffof VP9 WEBM ga aylantirish xizmati ulanmagan.",
+# ============================================================
+# VIDEO STICKER (browser MediaRecorder WebM -> valid Telegram VP9 WebM)
+# ============================================================
+
+def _normalize_video_sticker(src_path: str, out_path: str) -> bytes:
+    """Re-encode any browser-recorded WebM into a Telegram video sticker:
+    512x512 canvas, VP9, 30 fps, <=3 s, no audio, <=256 KB."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise HTTPException(status_code=503, detail="Serverda FFmpeg topilmadi.")
+
+    vf = (
+        "fps=30,format=yuva420p,"
+        "scale=512:512:force_original_aspect_ratio=decrease,"
+        "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000"
     )
+    for crf in (33, 38, 43, 48, 54):
+        command = [
+            ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+            "-i", src_path, "-t", "3", "-an", "-vf", vf,
+            "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
+            "-auto-alt-ref", "0", "-b:v", "0", "-crf", str(crf),
+            "-deadline", "good", "-cpu-used", "4",
+            "-metadata:s:v:0", "alpha_mode=1", "-f", "webm", out_path,
+        ]
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=90, check=False)
+        except subprocess.TimeoutExpired:
+            raise HTTPException(status_code=504, detail="Video qayta kodlash vaqti tugadi.")
+        if result.returncode != 0 or not os.path.exists(out_path):
+            raise HTTPException(status_code=400, detail="Videoni o‘qib bo‘lmadi yoki libvpx mavjud emas.")
+        with open(out_path, "rb") as fh:
+            data = fh.read(256 * 1024 + 1)
+        if len(data) <= 256 * 1024:
+            return data
+    raise HTTPException(status_code=413, detail="Video 256 KB dan katta bo‘lib qoldi. Qisqaroq yoki soddaroq animatsiya tanlang.")
+
+
+@app.post("/api/stickers/upload-video")
+async def video_sticker_upload(
+    init_data_header: str = Header(default="", alias="X-Telegram-Init-Data"),
+    init_data_form: str = Form("", alias="initData"),
+    sticker: UploadFile = File(...),
+    pack_name: str = Form("motionlab"),
+    title: str = Form(""),
+    emoji: str = Form("✨"),
+):
+    """Add ONE video sticker (WebM from the browser) to the user's pack.
+    The video is normalised with FFmpeg first; the pack is created if needed."""
+    user = validate_init_data(init_data_header or init_data_form)
+
+    raw = await sticker.read(8 * 1024 * 1024 + 1)
+    if not raw:
+        raise HTTPException(status_code=400, detail="Video fayl bo‘sh.")
+    if len(raw) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Video 8 MB dan katta.")
+    if not raw.startswith(bytes.fromhex("1A45DFA3")):
+        raise HTTPException(status_code=400, detail="Fayl haqiqiy WEBM emas.")
+
+    emoji = (emoji or "").strip()[:20] or "✨"
+    short_name = normalize_pack_name(pack_name)
+    title = (title or pack_name or "MotionLab").strip()[:64] or "MotionLab"
+
+    with tempfile.TemporaryDirectory(prefix="motionlab_vs_") as temp_dir:
+        src_path = os.path.join(temp_dir, "in.webm")
+        with open(src_path, "wb") as fh:
+            fh.write(raw)
+        content = _normalize_video_sticker(src_path, os.path.join(temp_dir, "out.webm"))
+
+    item = {"sticker": "attach://file0", "format": "video", "emoji_list": [emoji]}
+    files = [("file0", ("sticker.webm", content, "video/webm"))]
+    action = await _put_in_pack(user, short_name, title, item, files)
+
+    return {
+        "ok": True,
+        "action": action,
+        "pack_name": short_name,
+        "pack_url": f"https://t.me/addstickers/{short_name}",
+        "bytes": len(content),
+    }

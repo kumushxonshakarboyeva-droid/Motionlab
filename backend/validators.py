@@ -60,3 +60,23 @@ def inspect_static_sticker(content: bytes) -> dict:
             f"Rasm o‘lchami {w}×{h}. Telegram uchun bir tomoni aniq 512, ikkinchisi 512 dan oshmasligi kerak."
         )
     return {"type": kind, "width": w, "height": h, "bytes": len(content)}
+
+
+EMOJI_SIZE = 100  # Telegram custom emoji: exactly 100x100
+
+
+def inspect_emoji_static(content: bytes) -> dict:
+    """Validate a static custom emoji (PNG/WebP, <=512 KB, exactly 100x100)."""
+    if not content:
+        raise StickerError("Fayl bo‘sh.")
+    if len(content) > STATIC_MAX_BYTES:
+        raise StickerError(
+            f"Fayl {len(content) / 1024:.0f} KB. Statik emoji uchun 512 KB gacha ruxsat beriladi."
+        )
+    kind = detect_image_type(content)
+    if not kind:
+        raise StickerError("Faqat PNG yoki WebP rasm qabul qilinadi (fayl tarkibi tekshirildi).")
+    w, h = png_size(content) if kind == "png" else webp_size(content)
+    if (w, h) != (EMOJI_SIZE, EMOJI_SIZE):
+        raise StickerError(f"Emoji o‘lchami {w}×{h}. Telegram custom emoji aniq 100×100 bo‘lishi kerak.")
+    return {"type": kind, "width": w, "height": h, "bytes": len(content)}
