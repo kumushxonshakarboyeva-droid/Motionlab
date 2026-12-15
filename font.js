@@ -73,6 +73,28 @@ function ensureFont(family){
   return fontLoadCache[key];
 }
 
+
+// Galereya: alifbo va raqamlar kichik rasmlar to'ri ko'rinishida (tanlangan font, rang va uslubda)
+function renderGallery(family,weight){
+  const box=document.getElementById('fontGallery');if(!box||typeof UZ_LATIN_CHARS==='undefined')return;
+  const T=96,color=document.getElementById('fontColor').value;
+  const size=Math.min(+document.getElementById('fontPngSize').value,900)*T/1024;
+  const cur=(document.getElementById('fontLetter').value||'').slice(0,2);
+  box.innerHTML='';
+  UZ_LATIN_CHARS.forEach(ch=>{
+    const cell=document.createElement('button');cell.type='button';
+    cell.style.cssText='border:2px solid '+(ch===cur?'#7d5cff':'transparent')+';border-radius:12px;padding:4px;background:#1b2130;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px';
+    const cv=document.createElement('canvas');cv.width=T;cv.height=T;cv.style.cssText='width:100%;aspect-ratio:1;border-radius:8px;background:repeating-conic-gradient(#2a3142 0% 25%,#222938 0% 50%) 50%/16px 16px';
+    const x=cv.getContext('2d');
+    x.font=weight+' '+size+'px "'+family+'"';x.textAlign='center';x.textBaseline='middle';x.fillStyle=color;x.fillText(ch,T/2,T/2);
+    if(fillStyleMode==='flowers')paintFlowers(x,T,T,0,false);
+    const lb=document.createElement('span');lb.textContent=ch;lb.style.cssText='font-size:11px;opacity:.6;color:#fff';
+    cell.appendChild(cv);cell.appendChild(lb);
+    cell.onclick=()=>{document.getElementById('fontLetter').value=ch;draw();};
+    box.appendChild(cell);
+  });
+}
+
 async function draw(){
   const family=document.getElementById('fontFamily').value;
   await ensureFont(family);
@@ -83,6 +105,7 @@ async function draw(){
   ctx.fillStyle=document.getElementById('fontColor').value;
   ctx.fillText((document.getElementById('fontLetter').value||'A').slice(0,2),512,512);
   if(fillStyleMode==='flowers')paintFlowers(ctx,1024,1024,0,false);
+  renderGallery(family,weight);
 }
 ['input','change'].forEach(e=>['fontLetter','fontFamily','fontColor','fontPngSize'].forEach(id=>document.getElementById(id).addEventListener(e,draw)));
 
@@ -127,7 +150,7 @@ function setMotion(m){
 document.getElementById('fontPngExport').onclick=async()=>{await draw();const a=document.createElement('a');a.download='font-letter.png';a.href=c.toDataURL('image/png');a.click()};
 
 // === Backend: to'plamga qo'shish ===
-const packStatus=m=>{document.getElementById('fontPackStatus').textContent=m;};
+const packStatus=m=>{const e=document.getElementById('fontPackStatus');e.textContent=m;try{e.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(_){}};
 const packFields=()=>({
   title:document.getElementById('fontPackTitle').value,
   name:document.getElementById('fontPackName').value,
@@ -191,9 +214,11 @@ document.getElementById('fontAiGenerate').onclick=async()=>{
   }
 };
 
-// O'zbek lotin alifbosi (29 harf) + 0-9 raqamlar — har biri alohida PNG bo'lib ZIP ichida yig'iladi
-const UZ_LATIN_CHARS=['A','B','D','E','F','G',"G‘",'H','I','J','K','L','M','N','O',"O‘",'P','Q','R','S','Sh','T','U','V','X','Y','Z','Ch','Ng','0','1','2','3','4','5','6','7','8','9'];
-function safeFileName(s){return s.replace(/[^\w]/g,'_')||'char';}
+// Yangi o'zbek lotin alifbosi (O'RQ-1184, 2026-yil 21-oktyabr): 28 harf + tutuq belgisi (ʼ) + 0-9 raqamlar.
+// O'→Ö, G'→Ğ, Sh→Ş, Ch→Ç; "Ng" alohida harf emas. Har biri alohida PNG bo'lib ZIP ichida yig'iladi.
+const UZ_LATIN_CHARS=['A','B','D','E','F','G','\u011E','H','I','J','K','L','M','N','O','\u00D6','P','Q','R','S','\u015E','T','U','V','X','Y','Z','\u00C7','\u02BC','0','1','2','3','4','5','6','7','8','9'];
+const UZ_FILE_NAMES={'\u011E':'G_breve','\u00D6':'O_umlaut','\u015E':'S_cedilla','\u00C7':'C_cedilla','\u02BC':'tutuq'};
+function safeFileName(s){return UZ_FILE_NAMES[s]||(s.replace(/[^\w]/g,'_')||'char');}
 document.getElementById('fontBulkExport').onclick=async()=>{
   const btn=document.getElementById('fontBulkExport'),status=document.getElementById('fontBulkStatus');
   if(!window.JSZip){alert('ZIP kutubxonasi yuklanmadi — internet aloqasini tekshiring va sahifani qayta yuklang.');return;}
@@ -222,7 +247,7 @@ document.getElementById('fontBulkExport').onclick=async()=>{
   status.textContent='ZIP tayyorlanmoqda...';
   const zipBlob=await zip.generateAsync({type:'blob'});
   const url=URL.createObjectURL(zipBlob);
-  const a=document.createElement('a');a.download='uzbek-lotin-harflar-raqamlar.zip';a.href=url;a.click();
+  const a=document.createElement('a');a.download='uzbek-yangi-alifbo-raqamlar.zip';a.href=url;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),5000);
   btn.disabled=false;btn.textContent=origText;
   status.textContent='Tayyor! '+UZ_LATIN_CHARS.length+' ta fayl yuklandi.';
@@ -426,6 +451,76 @@ document.getElementById('fontWebmPack').onclick=async()=>{
   hint.textContent='Maslahat: Rotate, Drop, Lines, Terminal effektlarida matnni | bilan ajrating (masalan: Salom|Dunyo|Hammaga).';
   fx.insertAdjacentElement('afterend',lab);lab.insertAdjacentElement('afterend',box);box.insertAdjacentElement('afterend',hint);
 })();
+
+// === Animatsiyali harf: alifbo galereyasi + hammasini WEBM qilib ZIP yuklash ===
+function renderAnimGallery(){
+  const box=document.getElementById('animGallery');if(!box||typeof UZ_LATIN_CHARS==='undefined')return;
+  const T=96,fam=document.getElementById('animFontFamily').value,w=FONT_WEIGHTS[fam]||800;
+  const color=document.getElementById('animColor').value,cur=document.getElementById('animLetter').value;
+  box.innerHTML='';
+  UZ_LATIN_CHARS.forEach(ch=>{
+    const cell=document.createElement('button');cell.type='button';
+    cell.style.cssText='border:2px solid '+(ch===cur?'#7d5cff':'transparent')+';border-radius:12px;padding:4px;background:#1b2130;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px';
+    const cv=document.createElement('canvas');cv.width=T;cv.height=T;cv.style.cssText='width:100%;aspect-ratio:1;border-radius:8px;background:repeating-conic-gradient(#2a3142 0% 25%,#222938 0% 50%) 50%/16px 16px';
+    const x=cv.getContext('2d');x.font=w+' '+(T*0.7)+'px "'+fam+'"';x.textAlign='center';x.textBaseline='middle';x.fillStyle=color;x.fillText(ch,T/2,T/2);
+    const lb=document.createElement('span');lb.textContent=ch;lb.style.cssText='font-size:11px;opacity:.6;color:#fff';
+    cell.appendChild(cv);cell.appendChild(lb);
+    cell.onclick=()=>{document.getElementById('animLetter').value=ch;renderAnimGallery();};
+    box.appendChild(cell);
+  });
+}
+const refreshAnimGallery=()=>ensureFont(document.getElementById('animFontFamily').value).then(renderAnimGallery);
+document.getElementById('animFontFamily').addEventListener('change',refreshAnimGallery);
+document.getElementById('animColor').addEventListener('input',renderAnimGallery);
+document.getElementById('animLetter').addEventListener('input',renderAnimGallery);
+refreshAnimGallery();
+
+let animBulkStop=false,animBulkBusy=false;
+document.getElementById('fontAnimBulkExport').onclick=async()=>{
+  const btn=document.getElementById('fontAnimBulkExport');
+  if(animBulkBusy){animBulkStop=true;btn.textContent='To\u2018xtatilmoqda\u2026';return;}
+  if(typeof JSZip==='undefined'){animStatus('Xatolik: JSZip yuklanmadi');return;}
+  const server=inTelegram();
+  if(!server&&(!ac.captureStream||!window.MediaRecorder)){animStatus('Xatolik: bu brauzer video yozib olishni qo\u2018llab-quvvatlamaydi');return;}
+  if(recorder&&recorder.state==='recording')return;
+  const note=server?'Har bir belgi serverda tayyorlanadi (10\u201340 soniya). 39 ta belgi uchun bir necha daqiqa ketishi mumkin.':'Har bir belgi brauzerda yoziladi (taxminan 3 soniya, shaffoflik kafolatlanmaydi).';
+  if(!confirm(note+'\nDavom etamizmi? (Jarayonni tugma orqali to\u2018xtatib, tayyor qismini yuklab olish mumkin.)'))return;
+  const input=document.getElementById('animLetter'),saved=input.value,label=btn.textContent;
+  const others=[document.getElementById('fontWebmExport'),document.getElementById('fontWebmPack')];
+  animBulkBusy=true;animBulkStop=false;others.forEach(x=>x.disabled=true);btn.textContent='\u25A0 To\u2018xtatib, ZIP qilish';
+  const zip=new JSZip();let done=0;const t0=Date.now();
+  try{
+    for(let i=0;i<UZ_LATIN_CHARS.length&&!animBulkStop;i++){
+      const ch=UZ_LATIN_CHARS[i];input.value=ch;renderAnimGallery();
+      const left=done?Math.round((Date.now()-t0)/done*(UZ_LATIN_CHARS.length-done)/60000*10)/10:null;
+      animStatus((i+1)+'/'+UZ_LATIN_CHARS.length+' \u2014 "'+ch+'"'+(left!==null?' \u2022 taxminan '+left+' daqiqa qoldi':''));
+      let blob;
+      if(server){blob=await renderServerWebm();}
+      else{
+        blob=await new Promise(res=>{recordAnim(others[0],'\u2193 WEBM yaratish',res);});
+        others.forEach(x=>x.disabled=true);
+      }
+      zip.file((i+1<10?'0':'')+(i+1)+'_'+safeFileName(ch)+'.webm',blob);done++;
+      await new Promise(r=>setTimeout(r,0));
+    }
+    if(!done){animStatus('Hech narsa tayyorlanmadi.');}
+    else{
+      animStatus('ZIP tayyorlanmoqda\u2026');
+      const zb=await zip.generateAsync({type:'blob'});
+      saveBlob(zb,'uzbek-yangi-alifbo-raqamlar-webm.zip');
+      animStatus('Tayyor \u2713 '+done+' ta WEBM yuklandi'+(animBulkStop?' (to\u2018xtatilgan)':''));
+    }
+  }catch(err){
+    console.error(err);
+    if(done){
+      try{const zb=await zip.generateAsync({type:'blob'});saveBlob(zb,'uzbek-yangi-alifbo-raqamlar-webm.zip');}catch(_){}
+      animStatus('Xatolik: '+err.message+'. Tayyor '+done+' tasi ZIP qilib yuklandi.');
+    }else animStatus('Xatolik: '+err.message);
+  }finally{
+    animBulkBusy=false;animBulkStop=false;input.value=saved;renderAnimGallery();
+    others.forEach(x=>x.disabled=false);btn.textContent=label;
+  }
+};
 })();
 
 // Home sahifadagi "Font" kartasi shu mini-ilovani ochadi

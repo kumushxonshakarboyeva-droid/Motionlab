@@ -11,11 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Montserrat:wght@800&family=Pacifico&family=Bebas+Neue&family=Playfair+Display:wght@700&family=Baloo+2:wght@700&family=Give+You+Glory&family=Yesteryear&family=Mea+Culpa&family=Caveat:wght@400..700&family=Kalam:wght@400;700&family=Dancing+Script:wght@400..700&family=Marck+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="base.css?v=20261214c">
-<link rel="stylesheet" href="home.css?v=20261214c">
-<link rel="stylesheet" href="motion.css?v=20261214c">
-<link rel="stylesheet" href="emoji.css?v=20261214c">
-<link rel="stylesheet" href="font.css?v=20261214c">
+<link rel="stylesheet" href="base.css?v=20261215a">
+<link rel="stylesheet" href="home.css?v=20261215a">
+<link rel="stylesheet" href="motion.css?v=20261215a">
+<link rel="stylesheet" href="emoji.css?v=20261215a">
+<link rel="stylesheet" href="font.css?v=20261215a">
 </head>
 <body>
 <div class="app">
@@ -26,18 +26,18 @@
     <div><div class="ml-home-title">MotionLab</div><div class="ml-home-sub">Telegram Creative Tools</div></div>
   </div>
 
-  <div class="ml-home-section">Create</div>
+  <div class="ml-home-section">Yaratish</div>
   <div class="ml-home-grid">
-    <button class="ml-tool-card" data-view="motion"><div class="ml-tool-icon">✨</div><div class="ml-tool-copy"><div class="ml-tool-name">Motion</div><div class="ml-tool-desc">Animated text and effects</div></div><div class="ml-tool-arrow">›</div></button>
+    <button class="ml-tool-card" data-view="motion"><div class="ml-tool-icon">✨</div><div class="ml-tool-copy"><div class="ml-tool-name">Motion</div><div class="ml-tool-desc">Animatsiyali matn va effektlar</div></div><div class="ml-tool-arrow">›</div></button>
     <button class="ml-tool-card" data-view="emoji"><div class="ml-tool-icon">😊</div><div class="ml-tool-copy"><div class="ml-tool-name">Emoji</div><div class="ml-tool-desc">Grid va Emoji Title: custom emoji to‘plamlari</div></div><div class="ml-tool-arrow">›</div></button>
-    <button class="ml-tool-card" data-view="logospin"><div class="ml-tool-icon">🔄</div><div class="ml-tool-copy"><div class="ml-tool-name">Logo Animation</div><div class="ml-tool-desc">Animate your logo with a 360° spin</div></div><div class="ml-tool-arrow">›</div></button>
+    <button class="ml-tool-card" data-view="logospin"><div class="ml-tool-icon">🔄</div><div class="ml-tool-copy"><div class="ml-tool-name">Logo animatsiyasi</div><div class="ml-tool-desc">Logotipni 360° aylantirib animatsiya qiling</div></div><div class="ml-tool-arrow">›</div></button>
   </div>
 
-  <div class="ml-home-section">Tools</div>
+  <div class="ml-home-section">Asboblar</div>
   <div class="ml-home-grid">
     <button class="ml-tool-card" id="openFontMiniApp" type="button"><div class="ml-tool-icon">🔤</div><div class="ml-tool-copy"><div class="ml-tool-name">Font</div><div class="ml-tool-desc">Harf yaratish: PNG va animatsiyali</div></div><div class="ml-tool-arrow">›</div></button>
   </div>
-  <div class="ml-home-footer">MotionLab • Telegram Creative Tools • build 20261214c</div>
+  <div class="ml-home-footer">MotionLab • Telegram Creative Tools • build 20261215a</div>
 </div>
 
 <!-- ===== Motion ===== -->
@@ -45,12 +45,14 @@
 <main class="workspace">
 <header class="topbar">
   <div class="brand"><b>MotionLab</b><span class="version">V4</span></div>
-  <div class="actions"><button class="btn" id="reset">Reset</button><button class="btn mobile" id="openPanel">☰</button></div>
+  <div class="actions"><button class="btn" id="reset">Tiklash</button><button class="btn mobile" id="openPanel">☰</button></div>
 </header>
+
+<button class="btn primary mobile" id="mlExportJump" type="button" style="display:none;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:15;border-radius:999px;padding:12px 16px;box-shadow:0 6px 20px #0008">⬇ Eksport</button>
 
 <div class="canvas-wrap">
   <div class="preview-card" id="previewCard">
-    <div class="preview-title">Live Preview <span id="previewEffect" style="color:#9b86ff;margin-left:7px">• Pop</span></div><div class="checker" id="checker"></div><div class="grid"></div>
+    <div class="preview-title">Jonli ko‘rinish <span id="previewEffect" style="color:#9b86ff;margin-left:7px">• Pop</span></div><div class="checker" id="checker"></div><div class="grid"></div>
     <div class="stage"><div id="previewText">Hello World</div></div>
     <div class="stage-label" id="stageLabel">512 × 512 • 30 FPS</div>
   </div>
@@ -64,65 +66,65 @@
 
 <aside class="panel open" id="panel">
 <section class="section">
-  <div class="section-head">Text <span>CONTENT</span></div>
+  <div class="section-head">Matn <span>MAZMUN</span></div>
   <textarea id="text">Hello World</textarea>
 </section>
 
 <section class="section">
-  <div class="section-head">Canvas <span>OUTPUT</span></div>
+  <div class="section-head">Kanvas <span>CHIQISH</span></div>
   <div class="row">
-    <div><label>Canvas</label><select id="size"><option>512 × 512</option><option>100 × 100</option></select></div>
+    <div><label>Kanvas</label><select id="size"><option>512 × 512</option><option>100 × 100</option></select></div>
     <div><label>FPS</label><select id="fps"><option>24 FPS</option><option selected>30 FPS</option><option>60 FPS</option></select></div>
   </div>
-  <label class="check"><input type="checkbox" id="loopPreview"> Loop preview</label>
+  <label class="check"><input type="checkbox" id="loopPreview"> Takrorlab ko‘rsatish</label>
 </section>
 
 <section class="section">
-  <div class="section-head">Animation Presets <span>LIVE • 16 EFFECTS</span></div>
+  <div class="section-head">Animatsiya presetlari <span>JONLI • 44 EFFEKT</span></div>
   <div class="quick-row" id="quick"></div>
 </section>
 
 <section class="section">
-  <div class="section-head">Typography <span>TEXT STYLE</span></div>
+  <div class="section-head">Shrift <span>MATN USLUBI</span></div>
   <div class="field"><label>Font</label><select id="font"></select></div>
-  <div class="upload"><label for="fontFile">＋ Choose font file</label><input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2"><div class="filename" id="fontName">No custom font selected</div></div>
+  <div class="upload"><label for="fontFile">＋ Shrift faylini tanlash</label><input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2"><div class="filename" id="fontName">Shrift fayli tanlanmagan</div></div>
   <div class="row" style="margin-top:12px">
-    <div><label>Size</label><div class="range"><input id="fontSize" type="range" min="20" max="160" value="80"><div class="value" id="fontSizeV">80px</div></div></div>
-    <div><label>Weight</label><select id="weight"><option>400</option><option>500</option><option>600</option><option selected>800</option><option>900</option></select></div>
+    <div><label>O‘lcham</label><div class="range"><input id="fontSize" type="range" min="20" max="160" value="80"><div class="value" id="fontSizeV">80px</div></div></div>
+    <div><label>Qalinlik</label><select id="weight"><option>400</option><option>500</option><option>600</option><option selected>800</option><option>900</option></select></div>
   </div>
-  <div class="field" style="margin-top:12px"><label>Letter spacing</label><div class="range"><input id="spacing" type="range" min="-10" max="20" step=".5" value="-4"><div class="value" id="spacingV">-4px</div></div></div>
+  <div class="field" style="margin-top:12px"><label>Harflar oralig‘i</label><div class="range"><input id="spacing" type="range" min="-10" max="20" step=".5" value="-4"><div class="value" id="spacingV">-4px</div></div></div>
 </section>
 
 <section class="section">
-  <div class="section-head">Animation <span>MOTION</span></div>
+  <div class="section-head">Animatsiya <span>HARAKAT</span></div>
   <div class="row">
-    <div><label>Duration</label><div class="range"><input id="duration" type="range" min=".3" max="8" step=".1" value="2.5"><div class="value" id="durationV">2.5s</div></div></div>
-    <div><label>Delay</label><div class="range"><input id="delay" type="range" min="0" max="5" step=".1" value="0"><div class="value" id="delayV">0s</div></div></div>
+    <div><label>Davomiyligi</label><div class="range"><input id="duration" type="range" min=".3" max="8" step=".1" value="2.5"><div class="value" id="durationV">2.5s</div></div></div>
+    <div><label>Kechikish</label><div class="range"><input id="delay" type="range" min="0" max="5" step=".1" value="0"><div class="value" id="delayV">0s</div></div></div>
   </div>
   <div class="row" style="margin-top:12px">
-    <div><label>Direction</label><select id="direction"><option>Normal</option><option>Reverse</option><option>Alternate</option><option>Alternate Reverse</option></select></div>
-    <div><label>Easing</label><select id="easing"><option>Ease In Out</option><option>Ease</option><option>Linear</option><option>Ease In</option><option>Ease Out</option><option>Elastic</option></select></div>
+    <div><label>Yo‘nalish</label><select id="direction"><option>Normal</option><option>Reverse</option><option>Alternate</option><option>Alternate Reverse</option></select></div>
+    <div><label>Tezlanish</label><select id="easing"><option>Ease In Out</option><option>Ease</option><option>Linear</option><option>Ease In</option><option>Ease Out</option><option>Elastic</option></select></div>
   </div>
 </section>
 
 <section class="section">
-  <div class="section-head">Colors <span>STYLE</span></div>
+  <div class="section-head">Ranglar <span>USLUB</span></div>
   <div class="row">
-    <div><label>Text</label><div class="color"><input type="color" id="textColor" value="#ffffff"><input type="text" id="textHex" value="#FFFFFF"></div></div>
-    <div><label>Background</label><div class="color"><input type="color" id="bgColor" value="#090A10"><input type="text" id="bgHex" value="#090A10"></div></div>
+    <div><label>Matn</label><div class="color"><input type="color" id="textColor" value="#ffffff"><input type="text" id="textHex" value="#FFFFFF"></div></div>
+    <div><label>Orqa fon</label><div class="color"><input type="color" id="bgColor" value="#090A10"><input type="text" id="bgHex" value="#090A10"></div></div>
   </div>
 </section>
 
 <section class="section">
   <div class="tg">
-    <div class="tg-title">Telegram Export <span class="tg-badge" style="display:none">V4</span></div>
+    <div class="tg-title">Telegramga eksport <span class="tg-badge" style="display:none">V4</span></div>
     <div class="row" style="margin-top:10px">
       <select id="transparency"><option value="Transparent">Transparent</option><option value="Background">Background</option></select>
       <select id="tgType"><option value="Telegram Sticker" selected>Telegram Sticker</option><option value="Emoji">Emoji</option><option value="Standard WebM">Standard WebM</option></select>
     </div>
     <div id="srvState" style="margin:6px 0 0;font-size:12px;opacity:.9"></div>
     <div class="hint" id="webmTransparentWarn" style="display:none;color:#e0a95c;margin:6px 0 0">Shaffof: faqat Telegram Sticker.</div>
-    <label class="check"><input type="checkbox" id="fit" checked> Fit text inside sticker canvas</label>
+    <label class="check"><input type="checkbox" id="fit" checked> Matnni stiker kanvasiga sig‘dirish</label>
     <div class="row" style="display:none"><button class="btn" id="check">✓ Check</button><button class="btn" id="tgPreview">▶ Preview</button></div>
     <div class="row" style="margin-top:10px"><button class="export" id="tgExport" style="margin-top:0">↓ Telegram WebM</button><button class="export secondary" id="webmExport" style="margin-top:0">↓ WebM</button></div>
   </div>
@@ -139,8 +141,8 @@
     </div>
     <div class="packlist" id="packList"></div>
     <div class="pack-actions" style="grid-template-columns:1fr 1fr;margin-top:10px">
-      <button class="packbtn" id="addStickerToPack">＋ Add</button>
-      <button class="packbtn primary" id="createStickerPack">Create Pack</button>
+      <button class="packbtn" id="addStickerToPack">＋ Qo‘shish</button>
+      <button class="packbtn primary" id="createStickerPack">To‘plam yaratish</button>
     </div>
     <div id="packMsg" style="display:none;margin-top:10px;font-size:13px;line-height:1.35;color:#e0a95c;word-break:break-word"></div>
   </div>
@@ -395,14 +397,17 @@
 </div>
 <canvas id="fontCanvas" width="1024" height="1024"></canvas><button id="fontPngExport" class="font-primary">↓ PNG yaratish</button>
 <button id="fontPngPack" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 To‘plamga qo‘shish (512×512 stiker)</button>
-<button id="fontBulkExport" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 O‘zbek alifbosi + raqamlar (0-9) — ZIP</button>
-<div id="fontBulkStatus" style="opacity:.6;font-size:12px;margin-top:8px;text-align:center"></div></div>
+<div class="font-hint" style="margin:8px 0 0">Telegram statik stiker: PNG, bir tomoni 512 px, hajmi 512 KB gacha.</div>
+<button id="fontBulkExport" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 Yangi o‘zbek alifbosi (Ö Ğ Ş Ç) + raqamlar 0-9 — ZIP</button>
+<div id="fontBulkStatus" style="opacity:.6;font-size:12px;margin-top:8px;text-align:center"></div><div id="fontGallery" style="max-height:230px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px"></div></div>
 <div id="fontAnimPanel" style="display:none"><h3>🎬 Animatsiyali Harf</h3><div class="font-tabs"><button class="active" data-anim-kind="mockup">Oddiy Mockup</button><button data-anim-kind="template">✨ Namuna / AI</button></div>
 <label>Harf yoki qisqa matn</label><input id="animLetter" maxlength="24" value="A" class="font-input"><label>Font</label><select id="animFontFamily" class="font-input"><optgroup label="Tizim fontlari"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Courier New</option><option>Impact</option><option>Trebuchet MS</option></optgroup><optgroup label="Google Fonts"><option value="Montserrat">Montserrat</option><option value="Pacifico">Pacifico</option><option value="Bebas Neue">Bebas Neue</option><option value="Playfair Display">Playfair Display</option><option value="Baloo 2">Baloo 2</option></optgroup><optgroup label="🌸 Gulli / Dekorativ"><option value="Give You Glory">Give You Glory</option><option value="Yesteryear">Yesteryear</option><option value="Mea Culpa">Mea Culpa</option></optgroup></select><label>Rang</label><input id="animColor" type="color" value="#ff4fa3" class="font-input" style="height:46px;padding:4px"><label>Animatsiya joyi</label><div class="font-choice"><button class="active" data-anim-place="inside">Harf ichida</button><button data-anim-place="behind">Orqa fonda</button></div><label>Effekt</label><div class="font-effects"><button data-effect="none">Yo‘q</button><button class="active" data-effect="shine">✨ Shine</button><button data-effect="glow">💫 Glow</button><button data-effect="wave">🌊 Wave</button><button data-effect="rainbow">🌈 Rainbow</button><button data-effect="flowers">🌸 Gullar</button><button data-effect="snow">❄️ Qor</button><button data-effect="sparkle">✨ Yulduzchalar</button><button data-effect="confetti">🎊 Konfetti</button><button data-effect="hearts">💖 Yuraklar</button></div>
 <label>Harf harakati</label><div class="font-choice" id="fontMotionChoice"><button class="active" data-motion="none">Yo‘q</button><button data-motion="bounce">🏀 Sakrash</button><button data-motion="rotate3d">🔄 3D aylanish</button><button data-motion="zoom">🔍 Zoom-reveal</button></div>
 <canvas id="fontAnimCanvas" width="512" height="512"></canvas><button id="fontWebmExport" class="font-primary">↓ WEBM yaratish</button>
 <button id="fontWebmPack" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 To‘plamga qo‘shish (video stiker)</button>
-<div id="fontAnimStatus" style="opacity:.8;font-size:12px;margin-top:8px;text-align:center;min-height:16px;word-break:break-word"></div></div>
+<div class="font-hint" style="margin:8px 0 0">Telegram video stiker: WEBM (VP9), 512 px, 3 soniyagacha, 256 KB gacha.</div>
+<button id="fontAnimBulkExport" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 Yangi o‘zbek alifbosi + raqamlar 0-9 (WEBM) — ZIP</button>
+<div id="fontAnimStatus" style="opacity:.8;font-size:12px;margin-top:8px;text-align:center;min-height:16px;word-break:break-word"></div><div id="animGallery" style="max-height:230px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px"></div></div>
 <div class="packbox" style="margin-top:16px">
 <h4>📦 Telegram to‘plami</h4>
 <div class="packrow" style="grid-template-columns:1fr"><input class="packinput" id="fontPackTitle" maxlength="64" value="Font Letters" placeholder="To‘plam nomi (title)"></div>
@@ -410,14 +415,15 @@
 <div id="fontPackStatus" style="opacity:.75;font-size:12px;margin-top:8px;text-align:center;min-height:16px"></div>
 </div></div></section>
 
-<script src="config.js?v=20261214c"></script>
-<script src="common.js?v=20261214c"></script>
-<script src="motion.js?v=20261214c"></script>
-<script src="emoji-grid.js?v=20261214c"></script>
-<script src="emoji-title.js?v=20261214c"></script>
-<script src="emoji-menu.js?v=20261214c"></script>
-<script src="logo-animation.js?v=20261214c"></script>
-<script src="font.js?v=20261214c"></script>
-<script src="navigation.js?v=20261214c"></script>
+<script src="config.js?v=20261215a"></script>
+<script src="common.js?v=20261215a"></script>
+<script src="motion.js?v=20261215a"></script>
+<script src="emoji-grid.js?v=20261215a"></script>
+<script src="emoji-title.js?v=20261215a"></script>
+<script src="emoji-menu.js?v=20261215a"></script>
+<script src="logo-animation.js?v=20261215a"></script>
+<script src="font.js?v=20261215a"></script>
+<script src="navigation.js?v=20261215a"></script>
+<script src="telegram-ui.js?v=20261215a"></script>
 </body>
 </html>

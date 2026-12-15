@@ -1274,7 +1274,7 @@ $("createStickerPack").onclick=async()=>{
     status("Pack error: "+err.message);
   }finally{
     btn.disabled=false;
-    btn.textContent="Create Pack";
+    btn.textContent="To‘plam yaratish";
   }
 };
 
