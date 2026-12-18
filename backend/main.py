@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import shutil
@@ -339,6 +340,7 @@ async def health():
         "telegram_configured": bool(BOT_TOKEN),
         "bot_username": BOT_USERNAME,
         "ffmpeg": bool(shutil.which("ffmpeg")),
+        "ffprobe": bool(shutil.which("ffprobe")),
     }
 
 
@@ -488,26 +490,41 @@ async def create_sticker_pack(
 
     # 8. createNewStickerSet accepts at most 50 initial stickers; the rest
     #    are appended one by one with addStickerToSet.
-    first, rest = prepared[:50], prepared[50:]
+    # Agar to'plam allaqachon bor bo'lsa, yangi belgilar unga qo'shiladi (yo'qsa yangi yaratiladi).
+    exists = True
+    try:
+        await telegram_api("getStickerSet", data={"name": pack_short_name})
+    except HTTPException as exc:
+        if "STICKERSET_INVALID" in str(exc.detail).upper():
+            exists = False
+        else:
+            raise
 
-    result = await telegram_api(
-        "createNewStickerSet",
-        data={
-            "user_id": str(user["id"]),
-            "name": pack_short_name,
-            "title": title,
-            "sticker_type": sticker_type,
-            "stickers": json.dumps(
-                [input_sticker(item[0]) for item in first],
-                ensure_ascii=False,
-                separators=(",", ":"),
-            ),
-        },
-        files=multipart(first),
-    )
+    result = None
+    if exists:
+        first, rest = [], prepared
+    else:
+        # createNewStickerSet accepts at most 50 initial stickers; the rest
+        # are appended one by one with addStickerToSet.
+        first, rest = prepared[:50], prepared[50:]
+        result = await telegram_api(
+            "createNewStickerSet",
+            data={
+                "user_id": str(user["id"]),
+                "name": pack_short_name,
+                "title": title,
+                "sticker_type": sticker_type,
+                "stickers": json.dumps(
+                    [input_sticker(item[0]) for item in first],
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ),
+            },
+            files=multipart(first),
+        )
 
     for item in rest:
-        await telegram_api(
+        result = await telegram_api(
             "addStickerToSet",
             data={
                 "user_id": str(user["id"]),
@@ -527,7 +544,8 @@ async def create_sticker_pack(
 
     return {
         "ok": True,
-        "message": "Sticker Pack created successfully.",
+        "action": "added" if exists else "created",
+        "message": "Added to the existing pack." if exists else "Sticker Pack created successfully.",
         "pack_name": pack_short_name,
         "pack_url": pack_url,
         "title": title,
@@ -683,6 +701,72 @@ def _png_dimensions(content: bytes) -> tuple[int, int]:
     return struct.unpack(">II", content[16:24])
 
 
+def _encode_transparent_webm(ffmpeg: str, temp_dir: str, fps: int, frame_count: int, output_path: str,
+                             limit: int = 256 * 1024, budget_s: float = 80.0) -> bytes:
+    """Encode PNG frames to a VP9 WEBM with alpha. If the file is over Telegram's size limit,
+    re-encode with a higher CRF (lower quality) - the next CRF is estimated from the size ratio,
+    so usually only one retry is needed. Raises HTTPException when it cannot fit."""
+    started = time.monotonic()
+    crf = 35
+    for _attempt in range(5):
+        remaining = budget_s - (time.monotonic() - started)
+        if remaining < 8:
+            raise HTTPException(status_code=504, detail="WEBM kodlash vaqti tugadi. Animatsiyani soddalashtiring.")
+        command = [
+            ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+            "-framerate", str(fps), "-i", os.path.join(temp_dir, "frame_%03d.png"),
+            "-frames:v", str(frame_count),
+            "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
+            "-auto-alt-ref", "0", "-b:v", "0", "-crf", str(crf),
+            "-deadline", "good", "-cpu-used", "4", "-an",
+            "-metadata:s:v:0", "alpha_mode=1", "-f", "webm", output_path,
+        ]
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=remaining, check=False)
+        except subprocess.TimeoutExpired:
+            raise HTTPException(status_code=504, detail="WEBM kodlash vaqti tugadi. Kadrlar sonini kamaytirib qayta urinib ko\u2018ring.")
+        if result.returncode != 0 or not os.path.exists(output_path):
+            # Keep server paths and environment details out of the client response.
+            raise HTTPException(status_code=500, detail="FFmpeg VP9-alpha kodlashni bajara olmadi. Serverda libvpx mavjudligini tekshirish kerak.")
+        size = os.path.getsize(output_path)
+        if size <= limit:
+            with open(output_path, "rb") as output_file:
+                data = output_file.read()
+            if not data.startswith(bytes.fromhex("1A45DFA3")):
+                raise HTTPException(status_code=500, detail="FFmpeg haqiqiy WEBM konteyner qaytarmadi.")
+            return data
+        if crf >= 63:
+            break
+        # size shrinks ~0.72x per +5 CRF; aim a little under the limit
+        ratio = (limit * 0.92) / size
+        crf = min(63, crf + max(3, math.ceil(math.log(ratio) / math.log(0.72)) * 5))
+    raise HTTPException(status_code=413, detail="WEBM 256 KB limitdan katta. Animatsiyani soddalashtiring (kamroq zarracha/effekt).")
+
+
+
+def _first_pixel_rgba(ffmpeg: str, src: str, decoder: Optional[list] = None) -> Optional[tuple]:
+    """Return the RGBA value of the top-left pixel of the first frame (None when it cannot be read)."""
+    try:
+        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error"] + (decoder or []) + [
+            "-i", src, "-frames:v", "1", "-pix_fmt", "rgba", "-f", "rawvideo", "-"]
+        result = subprocess.run(cmd, capture_output=True, timeout=20, check=False)
+        if result.returncode == 0 and len(result.stdout) >= 4:
+            return tuple(result.stdout[:4])
+    except Exception:
+        pass
+    return None
+
+
+def _alpha_survived(ffmpeg: str, first_frame: str, webm_path: str) -> Optional[bool]:
+    """Compare the corner alpha of the input PNG with the decoded WEBM (libvpx-vp9 decoder keeps alpha).
+    True/False when it can be determined, None when it cannot (the check then never blocks an export)."""
+    src = _first_pixel_rgba(ffmpeg, first_frame)
+    out = _first_pixel_rgba(ffmpeg, webm_path, ["-c:v", "libvpx-vp9"])
+    if src is None or out is None or src[3] >= 250:
+        return None  # input corner is opaque (or unreadable): nothing to compare
+    return out[3] < 250
+
+
 @app.post("/api/render/transparent-webm")
 async def render_transparent_webm(
     init_data: str = Header(default="", alias="X-Telegram-Init-Data"),
@@ -725,29 +809,12 @@ async def render_transparent_webm(
             frame_paths.append(frame_path)
 
         output_path = os.path.join(temp_dir, "motionlab-transparent.webm")
-        command = [
-            ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-            "-framerate", str(fps), "-i", os.path.join(temp_dir, "frame_%03d.png"),
-            "-frames:v", str(len(frame_paths)),
-            "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
-            "-auto-alt-ref", "0", "-b:v", "0", "-crf", "35",
-            "-deadline", "good", "-cpu-used", "4", "-an",
-            "-metadata:s:v:0", "alpha_mode=1", "-f", "webm", output_path,
-        ]
-        try:
-            result = subprocess.run(command, capture_output=True, text=True, timeout=90, check=False)
-        except subprocess.TimeoutExpired:
-            raise HTTPException(status_code=504, detail="WEBM kodlash vaqti tugadi. Kadrlar sonini kamaytirib qayta urinib ko‘ring.")
-        if result.returncode != 0 or not os.path.exists(output_path):
-            # Keep server paths and environment details out of the client response.
-            raise HTTPException(status_code=500, detail="FFmpeg VP9-alpha kodlashni bajara olmadi. Serverda libvpx mavjudligini tekshirish kerak.")
-
-        with open(output_path, "rb") as output_file:
-            webm = output_file.read(256 * 1024 + 1)
-        if not webm.startswith(bytes.fromhex("1A45DFA3")):
-            raise HTTPException(status_code=500, detail="FFmpeg haqiqiy WEBM konteyner qaytarmadi.")
-        if len(webm) > 256 * 1024:
-            raise HTTPException(status_code=413, detail="WEBM 256 KB limitdan katta. Animatsiyani soddalashtiring yoki sifatni pasaytiring.")
+        webm = _encode_transparent_webm(ffmpeg, temp_dir, fps, len(frame_paths), output_path)
+        if _alpha_survived(ffmpeg, frame_paths[0], output_path) is False:
+            raise HTTPException(
+                status_code=500,
+                detail="Shaffoflik saqlanmadi: serverdagi FFmpeg/libvpx-vp9 alfa kanalini yozmayapti. Server FFmpeg'ini yangilang (libvpx-vp9 bilan).",
+            )
 
         return Response(
             content=webm,
@@ -828,9 +895,39 @@ async def sticker_upload(
 # VIDEO STICKER (browser MediaRecorder WebM -> valid Telegram VP9 WebM)
 # ============================================================
 
+def _input_decoder_args(src_path: str) -> list:
+    """FFmpeg's built-in VP9 decoder drops the alpha plane of WebM files (result: black background).
+    When the input is VP9 (our own transparent renders), force libvpx-vp9 as the *decoder* so alpha survives.
+    Falls back to parsing `ffmpeg -i` output when ffprobe is not installed."""
+    codec = ""
+    try:
+        ffprobe = shutil.which("ffprobe")
+        if ffprobe:
+            probe = subprocess.run(
+                [ffprobe, "-v", "error", "-select_streams", "v:0",
+                 "-show_entries", "stream=codec_name", "-of", "csv=p=0", src_path],
+                capture_output=True, text=True, timeout=15, check=False)
+            codec = probe.stdout.strip()
+        else:
+            ffmpeg = shutil.which("ffmpeg")
+            if ffmpeg:
+                probe = subprocess.run([ffmpeg, "-hide_banner", "-i", src_path],
+                                       capture_output=True, text=True, timeout=15, check=False)
+                m = re.search(r"Video:\s*([a-z0-9_]+)", probe.stderr or "")
+                codec = m.group(1) if m else ""
+    except Exception:
+        return []
+    return ["-c:v", "libvpx-vp9"] if codec.startswith("vp9") else []
+
+
 def _normalize_video_sticker(src_path: str, out_path: str) -> bytes:
     """Re-encode any browser-recorded WebM into a Telegram video sticker:
-    512x512 canvas, VP9, 30 fps, <=3 s, no audio, <=256 KB."""
+    512x512 canvas, VP9, 30 fps, <=3 s, no audio, <=256 KB.
+
+    Alpha (transparency) must survive: FFmpeg's built-in VP9 decoder silently drops the alpha plane (the result is
+    a BLACK background), so libvpx-vp9 is always tried first as the *decoder*; plain VP8/H.264 inputs fall back to the
+    default decoder. After encoding, the corner alpha is compared with the input, so a lost alpha raises an explicit
+    error instead of silently producing a black sticker."""
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise HTTPException(status_code=503, detail="Serverda FFmpeg topilmadi.")
@@ -840,26 +937,43 @@ def _normalize_video_sticker(src_path: str, out_path: str) -> bytes:
         "scale=512:512:force_original_aspect_ratio=decrease,"
         "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000"
     )
-    for crf in (33, 38, 43, 48, 54):
-        command = [
-            ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-            "-i", src_path, "-t", "3", "-an", "-vf", vf,
-            "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
-            "-auto-alt-ref", "0", "-b:v", "0", "-crf", str(crf),
-            "-deadline", "good", "-cpu-used", "4",
-            "-metadata:s:v:0", "alpha_mode=1", "-f", "webm", out_path,
-        ]
-        try:
-            result = subprocess.run(command, capture_output=True, text=True, timeout=90, check=False)
-        except subprocess.TimeoutExpired:
-            raise HTTPException(status_code=504, detail="Video qayta kodlash vaqti tugadi.")
-        if result.returncode != 0 or not os.path.exists(out_path):
-            raise HTTPException(status_code=400, detail="Videoni o‘qib bo‘lmadi yoki libvpx mavjud emas.")
-        with open(out_path, "rb") as fh:
-            data = fh.read(256 * 1024 + 1)
-        if len(data) <= 256 * 1024:
-            return data
-    raise HTTPException(status_code=413, detail="Video 256 KB dan katta bo‘lib qoldi. Qisqaroq yoki soddaroq animatsiya tanlang.")
+    src_px = _first_pixel_rgba(ffmpeg, src_path, ["-c:v", "libvpx-vp9"])
+    too_big = False
+    for decoder in (["-c:v", "libvpx-vp9"], []):
+        decoder_failed = False
+        for crf in (33, 38, 43, 48, 54):
+            command = [
+                ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                *decoder, "-i", src_path, "-t", "3", "-an", "-vf", vf,
+                "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
+                "-auto-alt-ref", "0", "-b:v", "0", "-crf", str(crf),
+                "-deadline", "good", "-cpu-used", "4",
+                "-metadata:s:v:0", "alpha_mode=1", "-f", "webm", out_path,
+            ]
+            try:
+                result = subprocess.run(command, capture_output=True, text=True, timeout=90, check=False)
+            except subprocess.TimeoutExpired:
+                raise HTTPException(status_code=504, detail="Video qayta kodlash vaqti tugadi.")
+            if result.returncode != 0 or not os.path.exists(out_path):
+                decoder_failed = True
+                break
+            with open(out_path, "rb") as fh:
+                data = fh.read(256 * 1024 + 1)
+            if len(data) <= 256 * 1024:
+                if src_px is not None and src_px[3] < 250:
+                    out_px = _first_pixel_rgba(ffmpeg, out_path, ["-c:v", "libvpx-vp9"])
+                    if out_px is not None and out_px[3] >= 250:
+                        raise HTTPException(
+                            status_code=500,
+                            detail="Shaffoflik saqlanmadi: serverdagi FFmpeg/libvpx-vp9 alfa kanalini yozmayapti. Server FFmpeg'ini yangilang.",
+                        )
+                return data
+        if not decoder_failed:
+            too_big = True
+            break
+    if too_big:
+        raise HTTPException(status_code=413, detail="Video 256 KB dan katta bo‘lib qoldi. Qisqaroq yoki soddaroq animatsiya tanlang.")
+    raise HTTPException(status_code=400, detail="Videoni o‘qib bo‘lmadi yoki libvpx mavjud emas.")
 
 
 @app.post("/api/stickers/upload-video")
