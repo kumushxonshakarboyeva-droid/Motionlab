@@ -221,44 +221,10 @@
     if (tg && add && create && list) {
       var wrap = document.createElement('div'); wrap.className = 'ml-onetap';
       wrap.innerHTML = '<button type="button" class="export" id="mlOneTap">✈ Stikerga qo‘shish</button>' +
-        '<div class="hint">Stiker tayyorlanadi va to‘plamga qo‘shiladi (to‘plam yo‘q bo‘lsa yaratiladi). Har bosishda yangi stiker qo‘shiladi. </div>';
+        '<div class="hint">Stiker tayyorlanadi va to‘plamga qo‘shiladi (to‘plam yo‘q bo‘lsa yaratiladi). Har bosishda yangi stiker qo‘shiladi. To‘plam nomini pastdagi «To‘plam» bo‘limida o‘zgartirasiz.</div>';
       var anchor = tg.querySelector('.tg-title');
       anchor.insertAdjacentElement('afterend', wrap);
       var one = wrap.querySelector('#mlOneTap'), busy = false;
-      // Avval to‘plam nomi va linkini tanlang, keyin stikerlarni ketma-ket qo‘shing (maydonlar tugma tepasiga ko‘chirildi; id va hodisalar saqlanadi).
-      var rowT = $('packTitle') && $('packTitle').closest('.packrow'), rowN = $('packName') && $('packName').closest('.packrow');
-      if (rowT && rowN) {
-        var setup = document.createElement('div'); setup.className = 'ml-packsetup';
-        var cap = document.createElement('div'); cap.className = 'hint'; cap.style.margin = '10px 0 6px';
-        cap.textContent = '1) To‘plam nomi va linkini tanlang';
-        $('packTitle').placeholder = 'To‘plam nomi'; $('packName').placeholder = 'Link nomi (lotin harf, raqam, _)';
-        setup.appendChild(cap); setup.appendChild(rowT); rowN.style.marginTop = '8px'; setup.appendChild(rowN);
-        var cap2 = document.createElement('div'); cap2.className = 'hint'; cap2.style.margin = '10px 0 6px';
-        cap2.textContent = '2) Stikerni tayyorlab, qo‘shing';
-        wrap.insertBefore(setup, one); wrap.insertBefore(cap2, one);
-        // Link nomi avtomatik: to‘plam nomidan lotin harfli slug + tasodifiy qo‘shimcha (band bo‘lmasligi uchun). 🎲 bilan yangisini olish mumkin.
-        var tMap = { 'o‘':'o','g‘':'g',"o'":'o',"g'":'g','ʻ':'','‘':'','’':'',"'":'','ў':'o','қ':'q','ғ':'g','ҳ':'h','ш':'sh','ч':'ch','ё':'yo','ю':'yu','я':'ya','ж':'j','ц':'ts','щ':'sh','х':'x','й':'y','а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','з':'z','и':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','ы':'i','э':'e','ь':'','ъ':'' };
-        var slug = function(t){
-          t = String(t || '').toLowerCase();
-          t = t.replace(/o[‘’ʻ'`]/g, 'o').replace(/g[‘’ʻ'`]/g, 'g');
-          t = t.replace(/[^\u0000-\u007f]/g, function(ch){ return tMap[ch] != null ? tMap[ch] : '_'; });
-          t = t.replace(/[^a-z0-9]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
-          return t.slice(0, 24).replace(/_+$/, '') || 'stickers';
-        };
-        var rnd = function(){ var a = 'abcdefghijklmnopqrstuvwxyz0123456789', r = ''; for (var i = 0; i < 5; i++) r += a.charAt(Math.floor(Math.random() * a.length)); return r; };
-        var suffix = rnd(), manual = false, packLocked = false;
-        var linkIn = $('packName'), titleIn = $('packTitle');
-        var build = function(){ var b = slug(titleIn.value); if (/^[0-9]/.test(b)) b = 'p_' + b; return b + '_' + suffix; };
-        var autoLink = function(){ if (!manual && !packLocked) linkIn.value = build(); };
-        titleIn.addEventListener('input', autoLink);
-        linkIn.addEventListener('input', function(){ manual = true; });
-        var dice = document.createElement('button'); dice.type = 'button'; dice.textContent = '🎲'; dice.className = 'packbtn'; dice.title = 'Yangi tasodifiy link';
-        dice.addEventListener('click', function(){ if (packLocked) return; manual = false; suffix = rnd(); linkIn.value = build(); });
-        rowN.style.gridTemplateColumns = '1fr 48px 72px';
-        rowN.insertBefore(dice, $('packEmoji'));
-        autoLink();
-        window.__mlLockPackLink = function(){ packLocked = true; dice.disabled = true; };
-      }
       var count = function(){ return list.querySelectorAll('.packitem').length; };
       var info = document.createElement('div'); info.className = 'ml-packinfo'; info.hidden = true;
       wrap.appendChild(info);
@@ -278,7 +244,7 @@
         })();
       }
       one.addEventListener('click', async function(){
-        if (busy) return; busy = true; one.disabled = true; view.classList.add('ml-rendering');
+        if (busy) return; busy = true; one.disabled = true;
         var label = one.textContent;
         try {
           var tgType = $('tgType');
@@ -294,7 +260,6 @@
           try {
             var d = await window.mlAddToPack({ blob: blob, kind: 'webm', title: title || name, name: name, emoji: val('packEmoji') });
             lastUrl = d.pack_url || '';
-            if (window.__mlLockPackLink) window.__mlLockPackLink();
             info.hidden = false;
             info.innerHTML = '<span>' + (d.action === 'created' ? 'To‘plam yaratildi' : 'To‘plamga qo‘shildi') + (d.sticker_count ? ' · jami <b>' + esc(d.sticker_count) + '</b> ta stiker' : '') + '</span> ' +
               (lastUrl ? '<button type="button" data-open-pack>To‘plamni ochish ↗</button>' : '');
@@ -311,7 +276,7 @@
         } catch (e) {
           if (window.console) console.warn('[ux-easy] one-tap', e);
         } finally {
-          one.textContent = label; one.disabled = false; busy = false; view.classList.remove('ml-rendering');
+          one.textContent = label; one.disabled = false; busy = false;
         }
       });
     }

@@ -730,22 +730,11 @@ winter:["0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}"],
 handwrite:["0%{--hw:0%;--ho:1}86%{--hw:108%;--ho:1}95%,100%{--hw:108%;--ho:0}"]
 }; return K[effect] || K.pop;
 }
-// Preview eksport bilan bir xil nisbatda: eksportdagi matn o‘lchami = min(tanlangan, kanvas*16%),
-// preview esa shu nisbatni sahna kengligiga ko‘paytiradi.
-function prevScale(){
-  const stg=document.querySelector("#previewCard .stage"),sw=(stg&&stg.clientWidth)||330;
-  const tg=$("tgType")?$("tgType").value:"Telegram Sticker";
-  const ew=tg==="Emoji"?100:tg==="Telegram Sticker"?512:(parseInt(state.size)||512);
-  const k=sw/ew;
-  return {fs:+(Math.min(state.fontSize,ew*.16)*k).toFixed(2),ls:+(state.spacing*k).toFixed(2)};
-}
-function refreshPreviewSize(){const t=$("previewText");if(!t)return;const v=prevScale();t.style.fontSize=v.fs+"px";t.style.letterSpacing=v.ls+"px"}
-window.addEventListener("resize",refreshPreviewSize);
 function apply(){
 const effectLabel=effects.find(e=>e[2]===state.effect)?.[1]||state.effect;
 if($("previewEffect")) $("previewEffect").textContent="• "+effectLabel;
-const t=$("previewText");t.textContent=state.text||" ";t.style.fontFamily=`"${state.font}",system-ui,sans-serif`;t.style.fontSize=prevScale().fs+"px";t.style.fontWeight=state.weight;t.style.letterSpacing=prevScale().ls+"px";t.style.color=state.textColor;
-$("previewCard").style.background=state.transparent?"conic-gradient(#2b2f40 25%,#1f2230 0 50%,#2b2f40 0 75%,#1f2230 0) 0 0/20px 20px":state.bgColor;
+const t=$("previewText");t.textContent=state.text||" ";t.style.fontFamily=`"${state.font}",system-ui,sans-serif`;t.style.fontSize=state.fontSize+"px";t.style.fontWeight=state.weight;t.style.letterSpacing=state.spacing+"px";t.style.color=state.textColor;
+$("previewCard").style.background=state.transparent?`repeating-conic-gradient(#2a3142 0% 25%,#1d2230 0% 50%) 50%/24px 24px`:state.bgColor;
 if(window.__countRaf){cancelAnimationFrame(window.__countRaf);window.__countRaf=0;}t.style.opacity="";
 t.className="";
 if(state.effect==="rainbow"||state.effect==="aurora"){t.style.background=state.effect==="rainbow"?"linear-gradient(90deg,#ff4d6d,#ff9f1c,#ffe66d,#4cd97b,#45caff,#7c5cff,#ff4fd8)":"linear-gradient(90deg,#8d5cff,#39d9ff,#55ffb2,#a76cff,#ff61c8)";t.style.webkitBackgroundClip="text";t.style.backgroundClip="text";t.style.color="transparent"}
@@ -916,8 +905,6 @@ function updateWebmExportAvailability(){
   $("webmTransparentWarn").style.display=state.transparent?"":"none";
 }
 $("tgType").addEventListener("change",updateWebmExportAvailability);
-$("tgType").addEventListener("change",()=>{if($("tgType").value==="Telegram Sticker"&&!state.transparent){state.transparent=true;$("transparency").value="Transparent";apply();updateWebmExportAvailability()}});
-["tgType","size"].forEach(id=>{const el=$(id);if(el)el.addEventListener("change",refreshPreviewSize)});
 $("transparency").onchange=e=>{state.transparent=e.target.value==="Transparent";apply();updateWebmExportAvailability()};
 updateWebmExportAvailability();
 $("check").onclick=()=>{let msg=[];if(state.transparent&&$("tgType").value==="Emoji")msg.push("Shaffof animatsiya emoji formatida qo‘llanmaydi");if($("tgType").value==="Telegram Sticker"&&state.size!=="512 × 512")msg.push("sticker will be exported at 512×512");if($("tgType").value==="Emoji"&&state.size!=="100 × 100")msg.push("emoji will be exported at 100×100");if(state.duration>3)msg.push("duration will be limited to 3s");status(msg.length?"⚠ "+msg.join(" • "):"✓ Ready for Telegram")};
@@ -1052,36 +1039,28 @@ function mlDrawEffectFrame(ctx,w,h,FS,p,state){
   }
   ctx.restore();
 }
-// Telegram stikerida orqa fon bo‘lmasligi kerak: «Background» tanlangan bo‘lsa ham stiker eksporti doim shaffof chiqadi.
 async function exportWebM(telegram=false,returnBlob=false,opts=null){
-  const forceT=telegram&&!opts&&$("tgType").value==="Telegram Sticker"&&!state.transparent;
-  const prevT=state.transparent;
-  if(forceT)state.transparent=true;
-  try{return await exportWebM_core(telegram,returnBlob,opts)}finally{state.transparent=prevT}
-}
-async function exportWebM_core(telegram=false,returnBlob=false,opts=null){
-const st=Object.assign({},state); // eksport boshidagi holat: render paytida matn/effekt o‘zgarsa ham animatsiyalar aralashmaydi
 const grid=opts&&opts.grid||null;
-try{await document.fonts.load(`${st.weight} 64px "${st.font}"`)}catch(e){}
+try{await document.fonts.load(`${state.weight} 64px "${state.font}"`)}catch(e){}
 const tgMode=$("tgType").value;
-if(!grid && st.transparent && tgMode==="Emoji"){status("Shaffof VP9 eksporti faqat 512×512 video sticker uchun");return null}
-const w=grid?grid.cols*100:(telegram?(tgMode==="Emoji"?100:512):parseInt(st.size));
+if(!grid && state.transparent && tgMode==="Emoji"){status("Shaffof VP9 eksporti faqat 512×512 video sticker uchun");return null}
+const w=grid?grid.cols*100:(telegram?(tgMode==="Emoji"?100:512):parseInt(state.size));
 const h=grid?grid.rows*100:w;
 const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
 const ctx=canvas.getContext("2d",{alpha:true});
-const fps=Math.min(parseInt(st.fps)||30,30);
+const fps=Math.min(parseInt(state.fps)||30,30);
 // Matn o‘lchami: oddiy rejimda eski qoida; grid rejimida kenglikka avto-moslash (yoki slayder).
-let FS=Math.min(st.fontSize,w*.16);
+let FS=Math.min(state.fontSize,w*.16);
 if(grid){
   if(grid.autoFit){
     const mctx=document.createElement("canvas").getContext("2d");
-    mctx.font=`${st.weight} 100px "${st.font}",Arial,sans-serif`;
-    const mw=Math.max(1,...String(st.text||" ").split("|").map(t=>mctx.measureText(t.trim()||" ").width));
+    mctx.font=`${state.weight} 100px "${state.font}",Arial,sans-serif`;
+    const mw=Math.max(1,...String(state.text||" ").split("|").map(t=>mctx.measureText(t.trim()||" ").width));
     FS=Math.max(10,Math.min(100*w*.86/mw,h*.78));
-  }else FS=st.fontSize;
+  }else FS=state.fontSize;
 }
-const duration=telegram?Math.min(st.duration,3):st.duration;
-const useServer=grid?true:st.transparent; // faqat shaffof fon serverda; rangli fon brauzerda (tez)
+const duration=telegram?Math.min(state.duration,3):state.duration;
+const useServer=grid?true:state.transparent; // faqat shaffof fon serverda; rangli fon brauzerda (tez)
 if(!useServer && (!window.MediaRecorder||!canvas.captureStream)){status("This browser cannot create Telegram WebM stickers");return null}
 const mimeCandidates=[
   "video/webm;codecs=vp9",
@@ -1093,7 +1072,7 @@ const stream=useServer?null:canvas.captureStream(fps);
 const rec=useServer?null:new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:450000});
 const chunks=[];
 return await new Promise(async (resolve)=>{
-function drawFrame(p){mlDrawEffectFrame(ctx,w,h,FS,p,st)}
+function drawFrame(p){mlDrawEffectFrame(ctx,w,h,FS,p,state)}
 
 
 // ===== Grid: katta kadrni 100×100 bo‘laklarga kesib, har birini shaffof VP9 WEBM qilish =====
@@ -1167,7 +1146,7 @@ if(useServer){
     if(!blob.size)throw new Error("Server bo‘sh WEBM qaytardi");
     if(returnBlob){status("Sticker tayyor ✓");resolve(blob);return;}
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="motionlab-transparent.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
-    status(st.transparent?"Shaffof WebM yuklandi ✓":"Telegram WebM yuklandi ✓");resolve(blob);return;
+    status(state.transparent?"Shaffof WebM yuklandi ✓":"Telegram WebM yuklandi ✓");resolve(blob);return;
   }catch(err){status("Eksport xatosi: "+err.message);resolve(null);return;}
 }
 
@@ -1208,7 +1187,7 @@ function renderPackList(){
     return;
   }
   box.innerHTML=packStickers.map((s,i)=>
-    `<span class="packitem">${i+1}. ${s.name} · ${Math.round(s.blob.size/1024)} KB</span>`
+    `<span class="packitem">${i+1}. ${s.name} · ${Math.round(s.blob.size/1024)} KB · ${s.transparent?"shaffof":"fon bilan"}</span>`
   ).join("");
 }
 
@@ -1230,10 +1209,11 @@ $("addStickerToPack").onclick=async()=>{
     packStickers.push({
       blob,
       name:(state.text||"Sticker").slice(0,24).replace(/\s+/g," "),
-      effect:state.effect
+      effect:state.effect,
+      transparent:!!state.transparent
     });
     renderPackList();
-    status(`Sticker ${packStickers.length} added · ${state.effect} ✓`);
+    status(`Sticker ${packStickers.length} added · ${state.effect} · ${state.transparent?"shaffof":"orqa fon bilan (shaffof emas)"} ✓`);
   }catch(err){
     console.error(err);
     status("Could not create sticker");

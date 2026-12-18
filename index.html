@@ -21,12 +21,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Bitcount+Prop+Single:wght@700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="base.css?v=20261218j">
-<link rel="stylesheet" href="home.css?v=20261218j">
-<link rel="stylesheet" href="motion.css?v=20261218j">
-<link rel="stylesheet" href="emoji.css?v=20261218j">
-<link rel="stylesheet" href="font.css?v=20261218j">
-<link rel="stylesheet" href="ux-easy.css?v=20261218j">
+<link rel="stylesheet" href="base.css?v=20261217a">
+<link rel="stylesheet" href="home.css?v=20261217a">
+<link rel="stylesheet" href="motion.css?v=20261217a">
+<link rel="stylesheet" href="emoji.css?v=20261217a">
+<link rel="stylesheet" href="font.css?v=20261217a">
+<link rel="stylesheet" href="ux-easy.css?v=20261217a">
 </head>
 <body>
 <div class="app">
@@ -61,7 +61,7 @@
 <div id="motion-view" style="display:none">
 <main class="workspace">
 <header class="topbar">
-  <div class="brand"><b>MotionLab</b></div>
+  <div class="brand"><b>MotionLab</b><span class="version">V4</span></div>
   <div class="actions"><button class="btn" id="reset">Tiklash</button><button class="btn mobile" id="openPanel">☰</button></div>
 </header>
 
@@ -134,7 +134,7 @@
 
 <section class="section">
   <div class="tg">
-    <div class="tg-title">Telegramga eksport</div>
+    <div class="tg-title">Telegramga eksport <span class="tg-badge" style="display:none">V4</span></div>
     <div class="row" style="margin-top:10px">
       <select id="transparency"><option value="Transparent">Transparent</option><option value="Background">Background</option></select>
       <select id="tgType"><option value="Telegram Sticker" selected>Telegram Sticker</option><option value="Emoji">Emoji</option><option value="Standard WebM">Standard WebM</option></select>
@@ -354,16 +354,7 @@
       <label>Fon rangi</label>
       <div class="color"><input type="color" id="logospin-color" value="#171925"><input type="text" id="logospin-colorHex" value="#171925"></div>
     </div>
-        <div class="field" style="margin-bottom:10px">
-      <label>Animatsiya turi</label>
-      <div class="presets" id="logospin-modePresets" style="grid-template-columns:1fr 1fr">
-        <button type="button" class="preset active" data-mode="spin360">⟳ 360° aylanish</button>
-        <button type="button" class="preset" data-mode="spin180">↔ 180° aylanish</button>
-        <button type="button" class="preset" data-mode="bounce">⤒ Sakrash</button>
-        <button type="button" class="preset" data-mode="pulse">♥ Puls</button>
-      </div>
-    </div>
-<div class="row">
+    <div class="row">
       <div class="field">
         <label>Aylanish davomiyligi</label>
         <div class="range"><input id="logospin-duration" type="range" min="1" max="6" step="0.5" value="3"><div class="value" id="logospin-durationV">3s</div></div>
@@ -376,7 +367,6 @@
         </div>
       </div>
     </div>
-    <div class="check"><input type="checkbox" id="logospin-circle" checked> Doira shaklida kesish (orqa fon shaffof)</div>
     <div class="check"><input type="checkbox" id="logospin-highlight" checked> Yorug'lik effekti (yaltirash)</div>
     <div class="check"><input type="checkbox" id="logospin-shadow" checked> Soya effekti</div>
   </div>
@@ -450,25 +440,24 @@
 <div id="fontPackStatus" style="opacity:.75;font-size:12px;margin-top:8px;text-align:center;min-height:16px"></div>
 </div></div></section>
 
-<script src="config.js?v=20261218j"></script>
-<script src="common.js?v=20261218j"></script>
-<script src="motion.js?v=20261218j"></script>
-<script src="emoji-grid.js?v=20261218j"></script>
-<script src="emoji-title.js?v=20261218j"></script>
-<script src="emoji-menu.js?v=20261218j"></script>
-<script src="emoji-tabs.js?v=20261218j"></script>
-<script src="logo-animation.js?v=20261218j"></script>
-<script src="font.js?v=20261218j"></script>
-<script src="font-tabs.js?v=20261218j"></script>
-<script src="font-pick.js?v=20261218j"></script>
-<script src="font-cats.js?v=20261218j"></script>
-<script src="navigation.js?v=20261218j"></script>
-<script src="telegram-ui.js?v=20261218j"></script>
-<script src="app-nav.js?v=20261218j"></script>
-<script src="my-packs.js?v=20261218j"></script>
-<script src="a11y.js?v=20261218j"></script>
-<script src="motion-tabs.js?v=20261218j"></script>
-<script src="ux-easy.js?v=20261218j"></script>
-<script src="pack-link.js?v=20261218j"></script>
+<script src="config.js?v=20261217a"></script>
+<script src="common.js?v=20261217a"></script>
+<script src="motion.js?v=20261217a"></script>
+<script src="emoji-grid.js?v=20261217a"></script>
+<script src="emoji-title.js?v=20261217a"></script>
+<script src="emoji-menu.js?v=20261217a"></script>
+<script src="emoji-tabs.js?v=20261217a"></script>
+<script src="logo-animation.js?v=20261217a"></script>
+<script src="font.js?v=20261217a"></script>
+<script src="font-tabs.js?v=20261217a"></script>
+<script src="font-pick.js?v=20261218a"></script>
+<script src="font-cats.js?v=20261218a"></script>
+<script src="navigation.js?v=20261217a"></script>
+<script src="telegram-ui.js?v=20261217a"></script>
+<script src="app-nav.js?v=20261217a"></script>
+<script src="my-packs.js?v=20261218a"></script>
+<script src="a11y.js?v=20261218a"></script>
+<script src="motion-tabs.js?v=20261218a"></script>
+<script src="ux-easy.js?v=20261217a"></script>
 </body>
 </html>
