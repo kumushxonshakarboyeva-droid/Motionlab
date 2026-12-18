@@ -730,11 +730,22 @@ winter:["0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}"],
 handwrite:["0%{--hw:0%;--ho:1}86%{--hw:108%;--ho:1}95%,100%{--hw:108%;--ho:0}"]
 }; return K[effect] || K.pop;
 }
+// Preview eksport bilan bir xil nisbatda: eksportdagi matn o‘lchami = min(tanlangan, kanvas*16%),
+// preview esa shu nisbatni sahna kengligiga ko‘paytiradi.
+function prevScale(){
+  const stg=document.querySelector("#previewCard .stage"),sw=(stg&&stg.clientWidth)||330;
+  const tg=$("tgType")?$("tgType").value:"Telegram Sticker";
+  const ew=tg==="Emoji"?100:tg==="Telegram Sticker"?512:(parseInt(state.size)||512);
+  const k=sw/ew;
+  return {fs:+(Math.min(state.fontSize,ew*.16)*k).toFixed(2),ls:+(state.spacing*k).toFixed(2)};
+}
+function refreshPreviewSize(){const t=$("previewText");if(!t)return;const v=prevScale();t.style.fontSize=v.fs+"px";t.style.letterSpacing=v.ls+"px"}
+window.addEventListener("resize",refreshPreviewSize);
 function apply(){
 const effectLabel=effects.find(e=>e[2]===state.effect)?.[1]||state.effect;
 if($("previewEffect")) $("previewEffect").textContent="• "+effectLabel;
-const t=$("previewText");t.textContent=state.text||" ";t.style.fontFamily=`"${state.font}",system-ui,sans-serif`;t.style.fontSize=state.fontSize+"px";t.style.fontWeight=state.weight;t.style.letterSpacing=state.spacing+"px";t.style.color=state.textColor;
-$("previewCard").style.background=state.transparent?`radial-gradient(circle at 50% 45%,#1b1d2b 0,#10121b 42%,#090a10 100%)`:state.bgColor;
+const t=$("previewText");t.textContent=state.text||" ";t.style.fontFamily=`"${state.font}",system-ui,sans-serif`;t.style.fontSize=prevScale().fs+"px";t.style.fontWeight=state.weight;t.style.letterSpacing=prevScale().ls+"px";t.style.color=state.textColor;
+$("previewCard").style.background=state.transparent?"conic-gradient(#2b2f40 25%,#1f2230 0 50%,#2b2f40 0 75%,#1f2230 0) 0 0/20px 20px":state.bgColor;
 if(window.__countRaf){cancelAnimationFrame(window.__countRaf);window.__countRaf=0;}t.style.opacity="";
 t.className="";
 if(state.effect==="rainbow"||state.effect==="aurora"){t.style.background=state.effect==="rainbow"?"linear-gradient(90deg,#ff4d6d,#ff9f1c,#ffe66d,#4cd97b,#45caff,#7c5cff,#ff4fd8)":"linear-gradient(90deg,#8d5cff,#39d9ff,#55ffb2,#a76cff,#ff61c8)";t.style.webkitBackgroundClip="text";t.style.backgroundClip="text";t.style.color="transparent"}
@@ -905,6 +916,8 @@ function updateWebmExportAvailability(){
   $("webmTransparentWarn").style.display=state.transparent?"":"none";
 }
 $("tgType").addEventListener("change",updateWebmExportAvailability);
+$("tgType").addEventListener("change",()=>{if($("tgType").value==="Telegram Sticker"&&!state.transparent){state.transparent=true;$("transparency").value="Transparent";apply();updateWebmExportAvailability()}});
+["tgType","size"].forEach(id=>{const el=$(id);if(el)el.addEventListener("change",refreshPreviewSize)});
 $("transparency").onchange=e=>{state.transparent=e.target.value==="Transparent";apply();updateWebmExportAvailability()};
 updateWebmExportAvailability();
 $("check").onclick=()=>{let msg=[];if(state.transparent&&$("tgType").value==="Emoji")msg.push("Shaffof animatsiya emoji formatida qo‘llanmaydi");if($("tgType").value==="Telegram Sticker"&&state.size!=="512 × 512")msg.push("sticker will be exported at 512×512");if($("tgType").value==="Emoji"&&state.size!=="100 × 100")msg.push("emoji will be exported at 100×100");if(state.duration>3)msg.push("duration will be limited to 3s");status(msg.length?"⚠ "+msg.join(" • "):"✓ Ready for Telegram")};
@@ -1039,7 +1052,14 @@ function mlDrawEffectFrame(ctx,w,h,FS,p,state){
   }
   ctx.restore();
 }
+// Telegram stikerida orqa fon bo‘lmasligi kerak: «Background» tanlangan bo‘lsa ham stiker eksporti doim shaffof chiqadi.
 async function exportWebM(telegram=false,returnBlob=false,opts=null){
+  const forceT=telegram&&!opts&&$("tgType").value==="Telegram Sticker"&&!state.transparent;
+  const prevT=state.transparent;
+  if(forceT)state.transparent=true;
+  try{return await exportWebM_core(telegram,returnBlob,opts)}finally{state.transparent=prevT}
+}
+async function exportWebM_core(telegram=false,returnBlob=false,opts=null){
 const grid=opts&&opts.grid||null;
 try{await document.fonts.load(`${state.weight} 64px "${state.font}"`)}catch(e){}
 const tgMode=$("tgType").value;
