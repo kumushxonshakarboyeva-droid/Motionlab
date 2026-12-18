@@ -10,6 +10,6 @@
     cols.forEach(function(c){ c.classList.toggle('active', c.getAttribute('data-col') === name); });
   }
   btns.forEach(function(b){ b.addEventListener('click', function(){ pick(b.getAttribute('data-col')); }); });
-  view.addEventListener('ml:shown', function(){ app.classList.add('is-wide'); });
+  view.addEventListener('ml:shown', function(){ if (!view.dataset.only) app.classList.add('is-wide'); });
   view.addEventListener('ml:hidden', function(){ app.classList.remove('is-wide'); });
 })();

@@ -1,0 +1,115 @@
+/* Qulaylik qatlami: hech narsa o'chirilmaydi — faqat tartib, yig'iladigan bo'limlar, qidiruv, yo'l-yo'riq. */
+
+/* ---- Yo'l-yo'riq */
+.ml-guide{margin:12px 12px 0;padding:11px 13px;border:1px solid #33285c;background:#17132b;border-radius:12px;font-size:12px;line-height:1.5;color:#d9d0ff}
+.ml-guide b{color:#fff}
+.ml-step{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border-radius:50%;background:#8a6cff;color:#fff;font:700 11px/1 Inter,system-ui,sans-serif;font-style:normal;flex:0 0 20px}
+.ml-step.opt{background:#3a3d52;color:#cfd2e3}
+.section-head .ml-head-t{display:flex;align-items:center}
+.ml-group-label{display:flex;align-items:center;padding:14px 16px 0;font-size:14px;font-weight:500;color:#fff}
+.ml-group-label small{margin-left:8px;color:#9498ab;font-size:11px;font-weight:400}
+
+/* ---- Yig'iladigan bo'lim (Motion) */
+.section.ml-acc{padding-top:0;padding-bottom:0}
+.section.ml-acc>.section-head{margin:0;padding:15px 0;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.section.ml-acc>.section-head::after{content:"›";margin-left:10px;color:#9498ab;font-size:20px;line-height:1;transform:rotate(90deg);transition:transform .15s}
+.section.ml-acc.ml-open>.section-head::after{transform:rotate(-90deg)}
+.section.ml-acc>.section-head span{margin-left:auto}
+.section.ml-acc>.section-head:focus-visible{outline:2px solid #8a6cff;outline-offset:2px;border-radius:8px}
+.ml-acc-sum{margin:-8px 0 12px;font-size:11px;color:#8f96a8;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ml-acc-sum i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #ffffff40}
+.section.ml-acc.ml-open>.ml-acc-sum{display:none}
+.section.ml-acc:not(.ml-open)>:not(.section-head):not(.ml-acc-sum){display:none!important}
+.section.ml-acc.ml-open{padding-bottom:15px}
+
+/* ---- Yig'iladigan guruh (to'plam sozlamalari) */
+.ml-acc-bar{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#11131d;color:#e2e3ec;font-size:13px;text-align:left}
+.ml-acc-bar .t{font-weight:600;white-space:nowrap;flex:0 0 auto}
+.ml-acc-bar .s{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8f96a8;font-size:11px}
+.ml-acc-bar::after{content:"›";color:#9498ab;font-size:18px;transform:rotate(90deg);transition:transform .15s}
+.ml-acc-bar[aria-expanded="true"]::after{transform:rotate(-90deg)}
+.ml-collapsible.ml-hide{display:none}
+.ml-collapsible>.packbox{margin-top:8px}
+
+/* ---- Effektlar: qidiruv + to'r */
+.ml-fxsearch{width:100%;height:40px;margin:0 0 10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#11131c;color:#fff;outline:0}
+.ml-fxsearch:focus{border-color:#6451b9}
+.ml-fxcount{margin:-4px 0 8px;font-size:11px;color:#8f96a8}
+#quick{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:310px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:none;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+#quick .preset-card{flex:none;width:auto;min-width:0;display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#191b28;color:#e2e3ec;font-size:11px;text-align:center}
+#quick .preset-card:hover{border-color:#5c4f8a;background:#212335}
+#quick .preset-card.active{border-color:#8a6cff;background:#2b2255;box-shadow:inset 0 0 0 1px #8a6cff40}
+#quick .preset-preview{position:relative;display:grid;place-items:center;height:56px;border-radius:8px;background:#0d0f17;overflow:hidden}
+#quick .preset-live{position:absolute;top:3px;left:5px;font-size:8px;letter-spacing:.06em;color:#8ee7b4;opacity:.9}
+#quick .preset-sample{display:inline-block;font-weight:800;font-size:14px;color:#fff;white-space:nowrap}
+#quick .preset-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quick .preset-icon{display:none}
+.ml-fxcount.none{color:#e0a95c}
+
+/* ---- Eksport tanlovlari kesilib qolmasin */
+.tg select{font-size:12.5px;padding:0 6px}
+
+/* ---- Nega tugma o'chiq? */
+.ml-why{margin:6px 2px 0;font-size:11px;line-height:1.4;color:#e0a95c}
+.ml-why::before{content:"ℹ ";}
+
+/* ---- Bosqichlar chizig'i (Emoji / Logo) */
+.ml-progress{display:flex;gap:6px;margin:0 0 14px;padding:0;list-style:none;counter-reset:s}
+.ml-progress li{flex:1;min-width:0;padding:7px 4px;border:1px solid var(--line);border-radius:10px;background:#11131c;color:#8f96a8;font-size:10.5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-progress li::before{counter-increment:s;content:counter(s) ". "}
+.ml-progress li.done{color:#8ee7b4;border-color:#2c5a45}
+.ml-progress li.now{color:#fff;background:#2b2255;border-color:#8a6cff;font-weight:700}
+
+/* ---- Mini preview (asosiy preview ekrandan chiqqanda) */
+#mlMini{position:fixed;z-index:35;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 66px);width:96px;height:96px;padding:0;overflow:hidden;border:1px solid #8a6cff;border-radius:16px;background:radial-gradient(circle at 50% 45%,#1b1d2b 0,#10121b 60%,#090a10 100%);box-shadow:0 10px 30px #000a;color:#fff}
+#mlMini[hidden]{display:none}
+#mlMini .ml-mini-in{position:absolute;left:0;top:0;width:300px;height:300px;display:grid;place-items:center;transform:scale(.32);transform-origin:0 0;pointer-events:none}
+#mlMini .ml-mini-in #previewText{max-width:92%}
+#mlMini .ml-mini-tag{position:absolute;left:0;right:0;bottom:0;padding:2px 0;background:#000a;font-size:9px;letter-spacing:.04em;text-align:center;color:#c7b7ff}
+
+/* ---- Bir bosishda stiker */
+.ml-onetap{margin:12px 0 4px}
+.ml-onetap .export{margin-top:0;height:52px;font-size:15px;font-weight:700}
+.ml-onetap .export:disabled{opacity:.7;cursor:progress}
+.ml-onetap .hint{margin:8px 2px 0}
+.ml-packinfo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:9px 11px;border:1px solid #2c5a45;border-radius:10px;background:#10231b;color:#8ee7b4;font-size:12px}
+.ml-packinfo[hidden]{display:none}
+.ml-packinfo button{border:1px solid #2c5a45;background:transparent;color:#bff3d6;border-radius:8px;padding:6px 9px;font-size:11px;white-space:nowrap}
+
+.ml-progress li.go{cursor:pointer;min-height:34px;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:rgba(138,108,255,.25);touch-action:manipulation}
+.ml-progress li.go:active{transform:scale(.96);border-color:#8a6cff}
+@keyframes mlflash{0%{box-shadow:0 0 0 0 rgba(138,108,255,.9)}100%{box-shadow:0 0 0 14px rgba(138,108,255,0)}}
+.ml-flash{animation:mlflash 1.2s ease-out;border-radius:12px}
+
+/* ===== Qulaylik: matn o'lchami, bosish maydoni, kontrast, harakat kamaytirish ===== */
+.hint,small,.ml-acc-sum,.stage-label,.time,.ml-fxcount,.ml-step,.ml-home-footer,span.version,.fn,.preset-name,.ml-mini-tag,.pk-m,.pk-tag,#fontCats .cc-hint,.ml-packinfo,.ml-why{font-size:12.5px}
+.ml-toolbar-pill button span:last-child{font-size:12px}
+.preset-live{font-size:10px}
+.ml-tool-arrow{color:#aab2c4}.ml-home-footer{color:#9aa3b8}.ml-tool-desc{color:#a3abbd}
+label{font-size:max(12.5px,1em)}
+/* bosish maydoni >= 44px */
+.ml-progress li.go,#packs-view .pk-filter button,#packs-view .pk-btns button,.ml-chips button,#fontCats button,.ml-fontpick button{min-height:44px}
+#logospin-view label.upload,#logospin-view .upload,#grid-view .upload{min-height:44px}
+/* Yuklash tugmasi endi yozuvli */
+.ml-toolbar-main{width:auto;min-width:56px;padding:0 18px;border-radius:28px;font-size:15px;font-weight:700;white-space:nowrap}
+.ml-toolbar-main::after{content:" Yuklash";font-size:14px}
+@media (prefers-reduced-motion:reduce){
+  .ml-flash,.ml-progress li,.ml-acc-bar,.ml-mini{animation:none!important;transition:none!important}
+  .preset-sample{animation:none!important}
+  html{scroll-behavior:auto!important}
+}
+/* 44 ta jonli effekt kartasi: ekrandan tashqaridagilar chizilmaydi (tezlik) */
+.preset-card{content-visibility:auto;contain-intrinsic-size:auto 120px}
+#title-fontPick button .fn,.ml-fontpick .fn,.ml-fontpick button .fn{font-size:12.5px!important}
+.ml-progress li{font-size:12px}
+#grid-view .chip,#grid-view button.chip{font-size:13px;min-height:44px}
+.section-head span,.title-head span,.page-head span{font-size:12px}
+#animGallery span,#fontGallery span,.filename,.ml-acc-bar .s,.ml-fxcount{font-size:12px!important}
+
+/* Motion tablar va effekt turlari */
+.ml-cat-hide{display:none!important}
+#panel.panel{padding-bottom:104px}
+.ml-fxcats{margin:6px 0 8px}
+.ml-fxcats{display:flex;flex-wrap:wrap;gap:8px}
+.ml-fxcats{flex-wrap:nowrap;gap:6px}.ml-fxcats .ml-cat-chip{flex:1 1 auto;min-height:44px;padding:8px 6px;border-radius:12px;border:1px solid #2d3443;background:#191e28;color:#fff;font-size:14px;font-weight:600}
+.ml-fxcats .ml-cat-chip.on{background:rgba(125,92,255,.28);border-color:#8a6cff;color:#e3d9ff}

@@ -11,3 +11,17 @@
   .emoji-col,.emoji-col.active{display:block}
   .emoji-col + .emoji-col{border-left:1px solid var(--line)}
 }
+
+/* Emoji Title: chat ko'rinishi foni */
+#title-preview.fx-bg-light{background:#e6ebee;border-radius:10px;padding:8px}
+#title-preview.fx-bg-dark{background:#17212b;border-radius:10px;padding:8px}
+#title-preview.fx-bg-light canvas,#title-preview.fx-bg-dark canvas{background:transparent!important}
+
+/* Emoji Title: pastki tab paneli bilan ishlash */
+#title-view.ml-has-toolbar{padding-bottom:104px}
+#title-view.ml-has-toolbar #title-preview{position:sticky;top:0;z-index:5;max-height:36vh;overflow-y:auto;background:var(--bg,#0b0d14);padding:6px 0 8px}
+
+/* Grid va Emoji Title alohida bo'lim sifatida ochiladi */
+#emoji-view[data-only] .emoji-switch{display:none!important}
+#emoji-view[data-only=grid] .emoji-col[data-col=title],#emoji-view[data-only=title] .emoji-col[data-col=grid]{display:none!important}
+#emoji-view[data-only] .emoji-cols{display:block}

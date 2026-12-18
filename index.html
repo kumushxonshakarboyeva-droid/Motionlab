@@ -6,16 +6,27 @@
 <meta name="theme-color" content="#0b0b12">
 <title>MotionLab — Text Animation Studio</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Montserrat:wght@800&family=Pacifico&family=Bebas+Neue&family=Playfair+Display:wght@700&family=Baloo+2:wght@700&family=Give+You+Glory&family=Yesteryear&family=Mea+Culpa&family=Caveat:wght@400..700&family=Kalam:wght@400;700&family=Dancing+Script:wght@400..700&family=Marck+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="base.css?v=20261215a">
-<link rel="stylesheet" href="home.css?v=20261215a">
-<link rel="stylesheet" href="motion.css?v=20261215a">
-<link rel="stylesheet" href="emoji.css?v=20261215a">
-<link rel="stylesheet" href="font.css?v=20261215a">
+<link href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nabla&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mogra&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Train+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bitcount+Prop+Single:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css?v=20261217a">
+<link rel="stylesheet" href="home.css?v=20261217a">
+<link rel="stylesheet" href="motion.css?v=20261217a">
+<link rel="stylesheet" href="emoji.css?v=20261217a">
+<link rel="stylesheet" href="font.css?v=20261217a">
+<link rel="stylesheet" href="ux-easy.css?v=20261217a">
 </head>
 <body>
 <div class="app">
@@ -26,10 +37,16 @@
     <div><div class="ml-home-title">MotionLab</div><div class="ml-home-sub">Telegram Creative Tools</div></div>
   </div>
 
+  <div class="ml-home-section">Mening ishlarim</div>
+  <div class="ml-home-grid">
+    <button class="ml-tool-card" data-view="packs"><div class="ml-tool-icon">📦</div><div class="ml-tool-copy"><div class="ml-tool-name">Mening to‘plamlarim <span id="ml-packs-badge"></span></div><div class="ml-tool-desc">Hamma bo‘limlarda yaratilgan to‘plamlar bir joyda</div></div><div class="ml-tool-arrow">›</div></button>
+  </div>
+
   <div class="ml-home-section">Yaratish</div>
   <div class="ml-home-grid">
     <button class="ml-tool-card" data-view="motion"><div class="ml-tool-icon">✨</div><div class="ml-tool-copy"><div class="ml-tool-name">Motion</div><div class="ml-tool-desc">Animatsiyali matn va effektlar</div></div><div class="ml-tool-arrow">›</div></button>
-    <button class="ml-tool-card" data-view="emoji"><div class="ml-tool-icon">😊</div><div class="ml-tool-copy"><div class="ml-tool-name">Emoji</div><div class="ml-tool-desc">Grid va Emoji Title: custom emoji to‘plamlari</div></div><div class="ml-tool-arrow">›</div></button>
+    <button class="ml-tool-card" data-view="emoji"><div class="ml-tool-icon">😊</div><div class="ml-tool-copy"><div class="ml-tool-name">Emoji Title</div><div class="ml-tool-desc">Matndan custom emoji to‘plami (100×100)</div></div><div class="ml-tool-arrow">›</div></button>
+    <button class="ml-tool-card" data-view="grid"><div class="ml-tool-icon">🔳</div><div class="ml-tool-copy"><div class="ml-tool-name">Grid Generator</div><div class="ml-tool-desc">Rasm, GIF yoki videoni emoji to‘riga bo‘lish</div></div><div class="ml-tool-arrow">›</div></button>
     <button class="ml-tool-card" data-view="logospin"><div class="ml-tool-icon">🔄</div><div class="ml-tool-copy"><div class="ml-tool-name">Logo animatsiyasi</div><div class="ml-tool-desc">Logotipni 360° aylantirib animatsiya qiling</div></div><div class="ml-tool-arrow">›</div></button>
   </div>
 
@@ -37,7 +54,7 @@
   <div class="ml-home-grid">
     <button class="ml-tool-card" id="openFontMiniApp" type="button"><div class="ml-tool-icon">🔤</div><div class="ml-tool-copy"><div class="ml-tool-name">Font</div><div class="ml-tool-desc">Harf yaratish: PNG va animatsiyali</div></div><div class="ml-tool-arrow">›</div></button>
   </div>
-  <div class="ml-home-footer">MotionLab • Telegram Creative Tools • build 20261215a</div>
+  <div class="ml-home-footer">MotionLab • Telegram Creative Tools • build 20261217a</div>
 </div>
 
 <!-- ===== Motion ===== -->
@@ -152,8 +169,10 @@
 </div>
 
 <!-- ===== Emoji: Grid + Emoji Title ===== -->
+<div id="packs-view" style="display:none;padding:12px"></div>
+
 <div id="emoji-view" style="display:none">
-<div class="emoji-switch" role="tablist">
+<div class="emoji-switch" role="tablist" hidden>
   <button type="button" class="active" data-col="grid">▦ Grid</button>
   <button type="button" data-col="title">😊 Emoji Title</button>
 </div>
@@ -236,7 +255,7 @@
 <div id="title-view" style="padding:12px">
   <div class="section" style="border:0;padding:0 0 16px">
     <div class="section-head">Emoji Title <span>TEXT &rarr; EMOJI SET</span></div>
-    <div class="hint" style="margin-top:0">Matningizni harf yoki so'zlarga bo'lib, har birini alohida custom emoji sifatida yarating.</div>
+    <div class="hint" style="margin-top:0">Matningizni yozing: shakl, rang va animatsiya butun ibora bo‘ylab uzluksiz ishlaydi, so‘ng kataklarga bo‘linib custom emoji bo‘ladi.</div>
   </div>
 
   <div class="field">
@@ -250,6 +269,7 @@
       <select id="title-splitMode">
         <option value="char">Harflar bo'yicha</option>
         <option value="word">So'zlar bo'yicha</option>
+        <option value="syllable">Bo'g'inlar bo'yicha (unli harflar soni)</option>
       </select>
     </div>
     <div class="field">
@@ -281,6 +301,8 @@
     <label>Fon rangi</label>
     <div class="color"><input type="color" id="title-bgColor" value="#8a6cff"><input type="text" id="title-bgColorHex" value="#8a6cff"></div>
   </div>
+
+  <div id="titleFx"></div>
 
   <button class="export" id="title-generateBtn">Yaratish</button>
 
@@ -381,10 +403,12 @@
 <button class="font-card" data-font-mode="png"><span>🖼️</span><span><b>PNG Harf</b><small>Oddiy yoki AI orqali harf yaratish</small></span></button>
 <button class="font-card" data-font-mode="anim"><span>🎬</span><span><b>Animatsiyali Harf</b><small>Video stiker (WEBM) uchun</small></span></button></div>
 <div id="fontPanel" style="display:none"><button id="fontPanelBack" class="font-back">← Orqaga</button>
+<div id="fontOutWrap" style="margin:6px 0 4px"><label>Natija formati</label><div class="font-choice" id="fontOutChoice"><button class="active" data-out="emoji" type="button">😊 Emoji 100×100 (Telegram)</button><button data-out="big" type="button">Asl o‘lcham</button></div></div>
 <div id="fontPngPanel" style="display:none"><h3>🖼️ PNG Harf</h3><div class="font-tabs"><button class="active" data-png-kind="simple">Oddiy</button><button data-png-kind="ai">🤖 AI</button></div>
 <label>Harf</label><input id="fontLetter" maxlength="2" value="A" class="font-input"><label>Font</label><select id="fontFamily" class="font-input"><optgroup label="Tizim fontlari"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Courier New</option><option>Impact</option><option>Trebuchet MS</option></optgroup><optgroup label="Google Fonts"><option value="Montserrat">Montserrat</option><option value="Pacifico">Pacifico</option><option value="Bebas Neue">Bebas Neue</option><option value="Playfair Display">Playfair Display</option><option value="Baloo 2">Baloo 2</option></optgroup><optgroup label="🌸 Gulli / Dekorativ"><option value="Give You Glory">Give You Glory</option><option value="Yesteryear">Yesteryear</option><option value="Mea Culpa">Mea Culpa</option></optgroup></select>
 <div class="font-row"><div><label>Rang</label><input id="fontColor" type="color" value="#111111"></div><div><label>O‘lcham</label><input id="fontPngSize" type="number" value="720" min="40" max="1000"></div></div>
 <label>Uslub</label><div class="font-choice" id="fontFillChoice"><button class="active" data-fill-style="color">Rang</button><button data-fill-style="flowers">🌸 Gulli naqsh</button></div>
+<div id="fxPngControls"></div>
 <div id="fontAiOptions" style="display:none">
 <label>Namuna / uslub</label><textarea id="fontAiPrompt" class="font-input" rows="3" placeholder="Masalan: glossy 3D, chrome, yumshoq highlight..."></textarea>
 <label>Uslub turi</label><select id="fontAiStyle" class="font-input">
@@ -396,16 +420,17 @@
 <div id="fontAiStatus" style="opacity:.6;font-size:12px;margin-top:8px;text-align:center"></div>
 </div>
 <canvas id="fontCanvas" width="1024" height="1024"></canvas><button id="fontPngExport" class="font-primary">↓ PNG yaratish</button>
-<button id="fontPngPack" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 To‘plamga qo‘shish (512×512 stiker)</button>
-<div class="font-hint" style="margin:8px 0 0">Telegram statik stiker: PNG, bir tomoni 512 px, hajmi 512 KB gacha.</div>
+<button id="fontPngPack" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 Emoji to‘plamiga qo‘shish (100×100)</button>
+<div class="font-hint" style="margin:8px 0 0">Telegram custom emoji: PNG, aniq 100×100 px, shaffof fon, 512 KB gacha.</div>
 <button id="fontBulkExport" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 Yangi o‘zbek alifbosi (Ö Ğ Ş Ç) + raqamlar 0-9 — ZIP</button>
 <div id="fontBulkStatus" style="opacity:.6;font-size:12px;margin-top:8px;text-align:center"></div><div id="fontGallery" style="max-height:230px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px"></div></div>
 <div id="fontAnimPanel" style="display:none"><h3>🎬 Animatsiyali Harf</h3><div class="font-tabs"><button class="active" data-anim-kind="mockup">Oddiy Mockup</button><button data-anim-kind="template">✨ Namuna / AI</button></div>
 <label>Harf yoki qisqa matn</label><input id="animLetter" maxlength="24" value="A" class="font-input"><label>Font</label><select id="animFontFamily" class="font-input"><optgroup label="Tizim fontlari"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Courier New</option><option>Impact</option><option>Trebuchet MS</option></optgroup><optgroup label="Google Fonts"><option value="Montserrat">Montserrat</option><option value="Pacifico">Pacifico</option><option value="Bebas Neue">Bebas Neue</option><option value="Playfair Display">Playfair Display</option><option value="Baloo 2">Baloo 2</option></optgroup><optgroup label="🌸 Gulli / Dekorativ"><option value="Give You Glory">Give You Glory</option><option value="Yesteryear">Yesteryear</option><option value="Mea Culpa">Mea Culpa</option></optgroup></select><label>Rang</label><input id="animColor" type="color" value="#ff4fa3" class="font-input" style="height:46px;padding:4px"><label>Animatsiya joyi</label><div class="font-choice"><button class="active" data-anim-place="inside">Harf ichida</button><button data-anim-place="behind">Orqa fonda</button></div><label>Effekt</label><div class="font-effects"><button data-effect="none">Yo‘q</button><button class="active" data-effect="shine">✨ Shine</button><button data-effect="glow">💫 Glow</button><button data-effect="wave">🌊 Wave</button><button data-effect="rainbow">🌈 Rainbow</button><button data-effect="flowers">🌸 Gullar</button><button data-effect="snow">❄️ Qor</button><button data-effect="sparkle">✨ Yulduzchalar</button><button data-effect="confetti">🎊 Konfetti</button><button data-effect="hearts">💖 Yuraklar</button></div>
-<label>Harf harakati</label><div class="font-choice" id="fontMotionChoice"><button class="active" data-motion="none">Yo‘q</button><button data-motion="bounce">🏀 Sakrash</button><button data-motion="rotate3d">🔄 3D aylanish</button><button data-motion="zoom">🔍 Zoom-reveal</button></div>
+<label>Harf harakati</label><div class="font-choice" id="fontMotionChoice"><button class="active" data-motion="none">Yo‘q</button><button data-motion="bounce">🏀 Sakrash</button><button data-motion="rotate3d">🔄 3D aylanish</button><button data-motion="zoom">🔍 Zoom-reveal</button><button data-motion="shake">📳 Silkinish</button><button data-motion="swing">🪁 Tebranish</button><button data-motion="pulse">💓 Puls</button><button data-motion="float">🎈 Suzish</button><button data-motion="roll">🌀 Aylanish</button><button data-motion="flipv">↕️ Flip</button><button data-motion="scroll">➡️ Scroll (matn)</button></div>
+<div id="fxAnimControls"></div>
 <canvas id="fontAnimCanvas" width="512" height="512"></canvas><button id="fontWebmExport" class="font-primary">↓ WEBM yaratish</button>
-<button id="fontWebmPack" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 To‘plamga qo‘shish (video stiker)</button>
-<div class="font-hint" style="margin:8px 0 0">Telegram video stiker: WEBM (VP9), 512 px, 3 soniyagacha, 256 KB gacha.</div>
+<button id="fontWebmPack" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 Emoji to‘plamiga qo‘shish (100×100 video)</button>
+<div class="font-hint" style="margin:8px 0 0">Telegram video emoji: WEBM (VP9), 100×100 px, shaffof fon, 3 soniyagacha, 256 KB gacha.</div>
 <button id="fontAnimBulkExport" class="font-primary" style="margin-top:10px;background:#2b3342;color:#fff">📦 Yangi o‘zbek alifbosi + raqamlar 0-9 (WEBM) — ZIP</button>
 <div id="fontAnimStatus" style="opacity:.8;font-size:12px;margin-top:8px;text-align:center;min-height:16px;word-break:break-word"></div><div id="animGallery" style="max-height:230px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px"></div></div>
 <div class="packbox" style="margin-top:16px">
@@ -415,15 +440,24 @@
 <div id="fontPackStatus" style="opacity:.75;font-size:12px;margin-top:8px;text-align:center;min-height:16px"></div>
 </div></div></section>
 
-<script src="config.js?v=20261215a"></script>
-<script src="common.js?v=20261215a"></script>
-<script src="motion.js?v=20261215a"></script>
-<script src="emoji-grid.js?v=20261215a"></script>
-<script src="emoji-title.js?v=20261215a"></script>
-<script src="emoji-menu.js?v=20261215a"></script>
-<script src="logo-animation.js?v=20261215a"></script>
-<script src="font.js?v=20261215a"></script>
-<script src="navigation.js?v=20261215a"></script>
-<script src="telegram-ui.js?v=20261215a"></script>
+<script src="config.js?v=20261217a"></script>
+<script src="common.js?v=20261217a"></script>
+<script src="motion.js?v=20261217a"></script>
+<script src="emoji-grid.js?v=20261217a"></script>
+<script src="emoji-title.js?v=20261217a"></script>
+<script src="emoji-menu.js?v=20261217a"></script>
+<script src="emoji-tabs.js?v=20261217a"></script>
+<script src="logo-animation.js?v=20261217a"></script>
+<script src="font.js?v=20261217a"></script>
+<script src="font-tabs.js?v=20261217a"></script>
+<script src="font-pick.js?v=20261218a"></script>
+<script src="font-cats.js?v=20261218a"></script>
+<script src="navigation.js?v=20261217a"></script>
+<script src="telegram-ui.js?v=20261217a"></script>
+<script src="app-nav.js?v=20261217a"></script>
+<script src="my-packs.js?v=20261218a"></script>
+<script src="a11y.js?v=20261218a"></script>
+<script src="motion-tabs.js?v=20261218a"></script>
+<script src="ux-easy.js?v=20261217a"></script>
 </body>
 </html>

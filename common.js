@@ -89,3 +89,26 @@ window.mlAddToPack = async function(opts){
   }
   return data;
 };
+
+// Bitta custom emoji (100x100) ni to'plamga qo'shadi; to'plam yo'q bo'lsa yaratadi.
+// opts: { blob, kind:'png'|'webm', title, name, emoji }
+window.mlAddEmojiToPack = async function(opts){
+  if (!(opts.name || '').trim()) throw new Error('Short name kiriting');
+  if (!window.mlTelegramInitData()) throw new Error("Avval MotionLab'ni Telegram ichida oching");
+  var isPng = opts.kind === 'png';
+  var fd = new FormData();
+  fd.append('title', (opts.title || opts.name).trim());
+  fd.append('pack_name', opts.name.trim());
+  fd.append('emoji', (opts.emoji || '').trim().slice(0, 2) || '\u2728');
+  fd.append('sticker_type', 'custom_emoji');
+  fd.append('sticker_format', isPng ? 'static' : 'video');
+  fd.append('stickers', opts.blob, isPng ? 'emoji.png' : 'emoji.webm');
+  var res = await window.mlFetch('/api/create-sticker-pack', { method: 'POST', body: fd });
+  var data = await res.json().catch(function(){ return {}; });
+  if (!res.ok) throw new Error(data.detail || data.message || ('Server xatosi: ' + res.status));
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (data.pack_url) {
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(data.pack_url); else window.open(data.pack_url, '_blank');
+  }
+  return data;
+};
