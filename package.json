@@ -1,18 +1,1 @@
-{
-  "name": "motionlab-recraft-backend",
-  "version": "1.0.0",
-  "description": "MotionLab Font mini-ilovasi uchun Recraft AI proxy backend",
-  "type": "module",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2"
-  },
-  "engines": {
-    "node": ">=18"
-  }
-}
+{ "name": "motionlab-tests", "private": true, "scripts": { "test": "node v6.js && node packs.js && node sty.js && node fcats.js && node fontpick.js && node gridnav.js && node mtabs.js" }, "devDependencies": { "playwright": "^1.45.0" } }
