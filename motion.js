@@ -1060,27 +1060,28 @@ async function exportWebM(telegram=false,returnBlob=false,opts=null){
   try{return await exportWebM_core(telegram,returnBlob,opts)}finally{state.transparent=prevT}
 }
 async function exportWebM_core(telegram=false,returnBlob=false,opts=null){
+const st=Object.assign({},state); // eksport boshidagi holat: render paytida matn/effekt o‘zgarsa ham animatsiyalar aralashmaydi
 const grid=opts&&opts.grid||null;
-try{await document.fonts.load(`${state.weight} 64px "${state.font}"`)}catch(e){}
+try{await document.fonts.load(`${st.weight} 64px "${st.font}"`)}catch(e){}
 const tgMode=$("tgType").value;
-if(!grid && state.transparent && tgMode==="Emoji"){status("Shaffof VP9 eksporti faqat 512×512 video sticker uchun");return null}
-const w=grid?grid.cols*100:(telegram?(tgMode==="Emoji"?100:512):parseInt(state.size));
+if(!grid && st.transparent && tgMode==="Emoji"){status("Shaffof VP9 eksporti faqat 512×512 video sticker uchun");return null}
+const w=grid?grid.cols*100:(telegram?(tgMode==="Emoji"?100:512):parseInt(st.size));
 const h=grid?grid.rows*100:w;
 const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
 const ctx=canvas.getContext("2d",{alpha:true});
-const fps=Math.min(parseInt(state.fps)||30,30);
+const fps=Math.min(parseInt(st.fps)||30,30);
 // Matn o‘lchami: oddiy rejimda eski qoida; grid rejimida kenglikka avto-moslash (yoki slayder).
-let FS=Math.min(state.fontSize,w*.16);
+let FS=Math.min(st.fontSize,w*.16);
 if(grid){
   if(grid.autoFit){
     const mctx=document.createElement("canvas").getContext("2d");
-    mctx.font=`${state.weight} 100px "${state.font}",Arial,sans-serif`;
-    const mw=Math.max(1,...String(state.text||" ").split("|").map(t=>mctx.measureText(t.trim()||" ").width));
+    mctx.font=`${st.weight} 100px "${st.font}",Arial,sans-serif`;
+    const mw=Math.max(1,...String(st.text||" ").split("|").map(t=>mctx.measureText(t.trim()||" ").width));
     FS=Math.max(10,Math.min(100*w*.86/mw,h*.78));
-  }else FS=state.fontSize;
+  }else FS=st.fontSize;
 }
-const duration=telegram?Math.min(state.duration,3):state.duration;
-const useServer=grid?true:state.transparent; // faqat shaffof fon serverda; rangli fon brauzerda (tez)
+const duration=telegram?Math.min(st.duration,3):st.duration;
+const useServer=grid?true:st.transparent; // faqat shaffof fon serverda; rangli fon brauzerda (tez)
 if(!useServer && (!window.MediaRecorder||!canvas.captureStream)){status("This browser cannot create Telegram WebM stickers");return null}
 const mimeCandidates=[
   "video/webm;codecs=vp9",
@@ -1092,7 +1093,7 @@ const stream=useServer?null:canvas.captureStream(fps);
 const rec=useServer?null:new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:450000});
 const chunks=[];
 return await new Promise(async (resolve)=>{
-function drawFrame(p){mlDrawEffectFrame(ctx,w,h,FS,p,state)}
+function drawFrame(p){mlDrawEffectFrame(ctx,w,h,FS,p,st)}
 
 
 // ===== Grid: katta kadrni 100×100 bo‘laklarga kesib, har birini shaffof VP9 WEBM qilish =====
@@ -1166,7 +1167,7 @@ if(useServer){
     if(!blob.size)throw new Error("Server bo‘sh WEBM qaytardi");
     if(returnBlob){status("Sticker tayyor ✓");resolve(blob);return;}
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="motionlab-transparent.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
-    status(state.transparent?"Shaffof WebM yuklandi ✓":"Telegram WebM yuklandi ✓");resolve(blob);return;
+    status(st.transparent?"Shaffof WebM yuklandi ✓":"Telegram WebM yuklandi ✓");resolve(blob);return;
   }catch(err){status("Eksport xatosi: "+err.message);resolve(null);return;}
 }
 

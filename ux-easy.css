@@ -113,3 +113,11 @@ label{font-size:max(12.5px,1em)}
 .ml-fxcats{display:flex;flex-wrap:wrap;gap:8px}
 .ml-fxcats{flex-wrap:nowrap;gap:6px}.ml-fxcats .ml-cat-chip{flex:1 1 auto;min-height:44px;padding:8px 6px;border-radius:12px;border:1px solid #2d3443;background:#191e28;color:#fff;font-size:14px;font-weight:600}
 .ml-fxcats .ml-cat-chip.on{background:rgba(125,92,255,.28);border-color:#8a6cff;color:#e3d9ff}
+
+/* Motion: stiker yaratish bitta — «✈ Stikerga qo‘shish». Eski ikkita tugma yashirin (ular ichki ishlatiladi, id va hodisalar saqlanadi). */
+#addStickerToPack,#createStickerPack{display:none!important}
+#motion-view .pack-actions:has(#addStickerToPack){display:none!important}
+
+/* Stiker tayyorlanayotganda tahrirlash bloklanadi: ikki animatsiya aralashib ketmasin. */
+#motion-view.ml-rendering #panel,#motion-view.ml-rendering .ml-toolbar{pointer-events:none;opacity:.6}
+#motion-view.ml-rendering #mlOneTap{pointer-events:auto}
