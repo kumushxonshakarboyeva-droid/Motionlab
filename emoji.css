@@ -25,3 +25,10 @@
 #emoji-view[data-only] .emoji-switch{display:none!important}
 #emoji-view[data-only=grid] .emoji-col[data-col=title],#emoji-view[data-only=title] .emoji-col[data-col=grid]{display:none!important}
 #emoji-view[data-only] .emoji-cols{display:block}
+
+/* Mavzuli fonlar */
+.ml-themeh{margin:10px 0 6px;font-size:13px;font-weight:700;opacity:.85}
+.ml-themes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ml-themebtn{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:12px;border:2px solid #2d3443;background:#191e28;color:#fff;min-height:44px;font-size:13px;font-weight:600;text-align:center}
+.ml-themebtn canvas{width:100%;height:auto;aspect-ratio:2/1;border-radius:8px;display:block}
+.ml-themebtn.on{border-color:#8a6cff;background:rgba(125,92,255,.22)}

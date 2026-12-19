@@ -14,6 +14,7 @@
   var tabs = [
     { key:'matn',    icon:'\uD83D\uDD24', label:'Matn',     nodes:[closest('title-text','.field'), closest('title-splitMode','.row')] },
     { key:'uslub',   icon:'\u26A1',       label:'Uslub',    nodes:[sec('styles')] },
+    { key:'fon',     icon:'\uD83D\uDDBC\uFE0F', label:'Fon',      nodes:[sec('bgtheme')] },
     { key:'rang',    icon:'\uD83C\uDFA8', label:'Rang',     nodes:[closest('title-color','.row'), $('title-bgColorField'), sec('fill'), sec('bg')] },
     { key:'shakl',   icon:'\u2B1B',       label:'Shakl',    nodes:[sec('shape')] },
     { key:'soya',    icon:'\uD83C\uDF11', label:'Soya',     nodes:[sec('shadow')] },

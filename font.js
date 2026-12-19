@@ -243,8 +243,10 @@ async function draw(){
   await ensureFont(family);
   const weight=FONT_WEIGHTS[family]||800;
   ctx.clearRect(0,0,1024,1024);
+  if(window.__fontTheme&&window.mlBgThemes){ctx.save();ctx.scale(10.24,10.24);window.mlBgThemes.draw(ctx,window.__fontTheme,100,100,0);ctx.restore();}
   ctx.font=weight+' '+Math.min(+document.getElementById('fontPngSize').value,900)+'px "'+family+'"';
   ctx.textAlign='center';ctx.textBaseline='middle';
+  if(window.__fontStyle&&window.mlLetterStyles){window.mlLetterStyles.render(ctx,(document.getElementById('fontLetter').value||'A').slice(0,2),family,weight,Math.min(+document.getElementById('fontPngSize').value,900),window.__fontStyle,1024);}else
   {const col=document.getElementById('fontColor').value,sz=Math.min(+document.getElementById('fontPngSize').value,900),fxs=fxState('png'),plain=fillStyleMode==='color';
   ctx.fillStyle=plain?fxFill(ctx,fxs,col,512,512,sz,0):col;
   ctx.save();if(plain)fxShadow(ctx,fxs,2);

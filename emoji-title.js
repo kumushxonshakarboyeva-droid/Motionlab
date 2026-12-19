@@ -82,12 +82,13 @@
   var FXIDS = ['title-font','title-color','title-colorHex','title-bgMode','title-bgColor','title-bgColorHex',
     'title-fillType','title-dir','title-color2','title-shOn','title-shBlur','title-shX','title-shY','title-shColor','title-shapeType','title-shapeColor',
     'title-motion','title-speed','title-particle','title-partSize'];
-  FXIDS.push('title-stripN','title-dur','title-sfType','title-sfColor2','title-sfDir','title-sfSpeed','title-scrollDir','title-bgFx');
+  FXIDS.push('title-stripN','title-dur','title-sfType','title-sfColor2','title-sfDir','title-sfSpeed','title-scrollDir','title-bgFx','title-bgTheme');
   var fxHost = document.getElementById('titleFx');
   function fxSel(id, opts){ return '<select id="'+id+'">'+opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('')+'</select>'; }
   function fxRange(id, label, min, max, val){ return '<div class="field"><label>'+label+' <span id="'+id+'V" style="opacity:.6">'+val+'</span></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+val+'" style="width:100%"></div>'; }
   function fxSec(k, html){ return '<div class="fx-sec" data-sec="'+k+'">'+html+'</div>'; }
   if (fxHost) fxHost.innerHTML =
+    fxSec('bgtheme', '<div class="field"><label>Mavzuli fon (butun matn ostida)</label><select id="title-bgTheme" style="display:none"><option value="none">Yo\u2018q</option></select><div id="title-themeList"></div><div class="hint" style="margin:8px 0 0">Fonni bosing: fon, shrift va matn rangi birdan o\u2018rnatiladi. Qayta bossangiz fon o\u2018chadi. Animatsiyali fonlar (qor, chiroqlar) video emoji bo\u2018ladi.</div></div>')+
     fxSec('styles', '<div class="field"><label>Mavzuli uslublar (so\u2018zga mos tayyor effektlar)</label><div id="title-styleList" class="ml-chips"></div><div class="hint" style="margin:8px 0 0">Uslubni bosing: shrift, rang, shakl, fon va harakat birdan o\u2018rnatiladi. Keyin Shakl, Rang va Harakat tablarida o\u2018zgartirishingiz mumkin.</div></div>')+
     fxSec('fill',
       '<div class="row"><div class="field"><label>To\u2018ldirish turi</label>'+fxSel('title-fillType',[['solid','Solid'],['gradient','Gradient'],['rainbow','Rainbow']])+'</div>'+
@@ -129,7 +130,7 @@
       shOn: !!(on && on.checked), blur: +fxGet('title-shBlur',3), x: +fxGet('title-shX',2), y: +fxGet('title-shY',2), shColor: fxGet('title-shColor','#000000'),
       shape: fxGet('title-shapeType','none'), shapeColor: fxGet('title-shapeColor','#7d5cff'),
       motion: fxGet('title-motion','none'), speed: Math.max(1, Math.round(+fxGet('title-speed',1)) || 1), particle: fxGet('title-particle','none'), partSize: +fxGet('title-partSize',1) || 1,
-      sfType: fxGet('title-sfType','solid'), sfC2: fxGet('title-sfColor2','#ff4fa3'), sfDir: fxGet('title-sfDir','right'), sfSpeed: Math.max(1, Math.round(+fxGet('title-sfSpeed',1)) || 1), scrollDir: fxGet('title-scrollDir','fromLeft'), bgFx: fxGet('title-bgFx','none') };
+      sfType: fxGet('title-sfType','solid'), sfC2: fxGet('title-sfColor2','#ff4fa3'), sfDir: fxGet('title-sfDir','right'), sfSpeed: Math.max(1, Math.round(+fxGet('title-sfSpeed',1)) || 1), scrollDir: fxGet('title-scrollDir','fromLeft'), bgFx: fxGet('title-bgFx','none'), bgTheme: fxGet('title-bgTheme','none') };
   }
   function fxFillStyle(ctx, st, color, cx0, cy0, size){
     if (st.fill === 'gradient') {
@@ -348,6 +349,35 @@
       b.addEventListener('click', function(){ applyStyle(o); });
       slist.appendChild(b);
     });
+    // === Mavzuli fonlar (doska, savdo, Yangi yil ...) ===
+    var tsel = document.getElementById('title-bgTheme'), tlist = document.getElementById('title-themeList');
+    if (tsel && tlist && window.mlBgThemes) {
+      var TH = window.mlBgThemes, lastG = '';
+      TH.list.forEach(function(o){ var op = document.createElement('option'); op.value = o.k; op.textContent = o.n; tsel.appendChild(op); });
+      var tgrid = null;
+      TH.list.forEach(function(o){
+        if (o.g !== lastG) {
+          lastG = o.g; var h = document.createElement('div'); h.className = 'ml-themeh'; h.textContent = o.g; tlist.appendChild(h);
+          tgrid = document.createElement('div'); tgrid.className = 'ml-themes'; tlist.appendChild(tgrid);
+        }
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'ml-themebtn'; b.dataset.k = o.k; b.setAttribute('aria-label', o.g + ': ' + o.n);
+        var cv = document.createElement('canvas'); cv.width = 200; cv.height = 100; TH.draw(cv.getContext('2d'), o.k, 200, 100, 0);
+        var tx = cv.getContext('2d'); tx.save(); tx.font = '800 34px ' + o.f + ', sans-serif'; tx.fillStyle = o.tc; tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.fillText('Aa', 100, 54); tx.restore();
+        var lb = document.createElement('span'); lb.textContent = o.n + (o.anim ? ' \u2728' : '');
+        b.appendChild(cv); b.appendChild(lb);
+        b.addEventListener('click', function(){
+          if (tsel.value === o.k) { setv('title-bgTheme', 'none'); return; }
+          setv('title-bgTheme', o.k); setv('title-shapeType', 'none'); setv('title-fillType', 'solid'); setv('title-bgFx', 'none');
+          if ([].some.call(document.getElementById('title-font').options, function(x){ return x.value === o.f; })) setv('title-font', o.f);
+          setc('title-shOn', !!o.sh);
+          colorInput.value = o.tc; colorHex.value = o.tc; colorInput.dispatchEvent(new Event('input', {bubbles:true}));
+        });
+        tgrid.appendChild(b);
+      });
+      var tmark = function(){ [].forEach.call(tlist.querySelectorAll('.ml-themebtn'), function(x){ x.classList.toggle('on', x.dataset.k === tsel.value); }); };
+      if (fxHost) { fxHost.addEventListener('input', tmark); fxHost.addEventListener('change', tmark); }
+      tmark();
+    }
     // Matn yozilganda mos uslubni taklif qilish (o\u2018zi qo\u2018llamaydi)
     var sug = document.createElement('div'); sug.id = 'title-suggest'; sug.style.cssText = 'display:none;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid #8a6cff;background:rgba(125,92,255,.14);font-size:14px;align-items:center;gap:10px;justify-content:space-between';
     textInput.insertAdjacentElement('afterend', sug);
@@ -412,6 +442,7 @@
       ctx.fillRect(0, 0, 100, 100);
     }
     var st = fxState();
+    if (st.bgTheme !== 'none' && window.mlBgThemes) window.mlBgThemes.draw(ctx, st.bgTheme, 100, 100, anim ? anim.p : 0);
     fxDrawShape(ctx, st, 100, anim);
     var maxW = (st.shape === 'none') ? 84 : 64;
     var fontFamily = fontSelect.value;
@@ -464,6 +495,7 @@
     c.width = W; c.height = H;
     var ctx = c.getContext('2d'); ctx.clearRect(0, 0, W, H);
     if (bgMode.value === 'color') { ctx.fillStyle = bgColorInput.value; ctx.fillRect(0, 0, W, H); }
+    if (st.bgTheme !== 'none' && window.mlBgThemes) window.mlBgThemes.draw(ctx, st.bgTheme, W, H, anim ? anim.p : 0);
     fxDrawShapeRect(ctx, st, W, H, anim);
     var maxW = W - 2 * (st.shape === 'none' ? 8 : 26), fs = 56, tw = 0, cy = 54;
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -556,7 +588,7 @@
     ctx.restore();
   }
   function durMs(){ var d = +fxGet('title-dur', 3); return d === 1 ? 1000 : d === 2 ? 2000 : 2800; }
-  function isAnimated(){ var st = fxState(); return st.motion !== 'none' || st.particle !== 'none' || st.bgFx === 'flag' || st.bgFx === 'boom' || (st.shape !== 'none' && (st.bgFx !== 'none' || (st.sfType !== 'solid' && st.sfDir !== 'none'))); }
+  function isAnimated(){ var st = fxState(); return (window.mlBgThemes && window.mlBgThemes.animated(st.bgTheme)) || st.motion !== 'none' || st.particle !== 'none' || st.bgFx === 'flag' || st.bgFx === 'boom' || (st.shape !== 'none' && (st.bgFx !== 'none' || (st.sfType !== 'solid' && st.sfDir !== 'none'))); }
 
   var lastTokens = [], lastCanvases = [], loop = null;
   function stopLoop(){ if (loop) { cancelAnimationFrame(loop.raf); loop = null; } }

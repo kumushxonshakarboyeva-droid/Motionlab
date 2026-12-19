@@ -915,6 +915,7 @@ $("tgPreview").onclick=()=>{$("play").click();status("Telegram preview ready ✓
 function mlDrawEffectFrame(ctx,w,h,FS,p,state){
   ctx.clearRect(0,0,w,h);
   if(!state.transparent){ctx.fillStyle=state.bgColor;ctx.fillRect(0,0,w,h)}
+  if(!state.transparent&&state.bgTheme&&state.bgTheme!=="none"&&window.mlBgThemes){ctx.save();const ts=h/100;ctx.scale(ts,ts);window.mlBgThemes.draw(ctx,state.bgTheme,w/ts,100,p);ctx.restore()}
   ctx.save();
   ctx.translate(w/2,h/2);
   ctx.textAlign="center";
