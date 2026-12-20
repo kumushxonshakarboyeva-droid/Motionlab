@@ -13,10 +13,15 @@
     var iFx = kids.indexOf(sFx), iExp = kids.indexOf(sExp);
     var settings = kids.filter(function(k, i){ return i > iFx && i < iExp; });
     var rest = kids.filter(function(k, i){ return i > iExp; });
+    var sTheme = $('mlThemeSec');
+    var pre = kids.filter(function(k, i){ return i < iFx && k !== guide && k !== sText && k !== sTheme; });   // matn yonidagi emoji va h.k. ham Matn tabida
+    // Asosiy matn maydoni qo'llanma ostida, birinchi bo'lib turishi kerak (avval sahifa pastida qolib ketardi)
+    if (guide && sText && guide.nextElementSibling !== sText) guide.insertAdjacentElement('afterend', sText);
+    else if (!guide && sText && panel.firstElementChild !== sText) panel.insertBefore(sText, panel.firstElementChild);
     var tabs = [
-      { key:'matn', icon:'\u270F\uFE0F', label:'Matn', nodes:[guide, sText] },
+      { key:'matn', icon:'\u270F\uFE0F', label:'Matn', nodes:[guide, sText].concat(pre) },
       { key:'effekt', icon:'\u2728', label:'Effekt', nodes:[sFx] },
-      { key:'sozlama', icon:'\uD83C\uDF9B\uFE0F', label:'Sozlama', nodes:settings },
+      { key:'sozlama', icon:'\uD83C\uDF9B\uFE0F', label:'Sozlama', nodes:(sTheme ? [sTheme] : []).concat(settings) },
       { key:'yuklash', icon:'\u2B07\uFE0F', label:'Yuklash', nodes:[sExp].concat(rest) }
     ];
     var owner = new Map();

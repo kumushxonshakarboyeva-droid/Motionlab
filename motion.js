@@ -730,11 +730,167 @@ winter:["0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}"],
 handwrite:["0%{--hw:0%;--ho:1}86%{--hw:108%;--ho:1}95%,100%{--hw:108%;--ho:0}"]
 }; return K[effect] || K.pop;
 }
+// Preview eksport bilan bir xil nisbatda: eksportdagi matn o‘lchami = min(tanlangan, kanvas*16%),
+// preview esa shu nisbatni sahna kengligiga ko‘paytiradi.
+function prevScale(){
+  const stg=document.querySelector("#previewCard .stage"),sw=(stg&&stg.clientWidth)||330;
+  const tg=$("tgType")?$("tgType").value:"Telegram Sticker";
+  const ew=tg==="Emoji"?100:tg==="Telegram Sticker"?512:(parseInt(state.size)||512);
+  const k=sw/ew;
+  return {fs:+(Math.min(state.fontSize,ew*.16)*k).toFixed(2),ls:+(state.spacing*k).toFixed(2)};
+}
+function refreshPreviewSize(){const t=$("previewText");if(!t)return;const v=prevScale();t.style.fontSize=v.fs+"px";t.style.letterSpacing=v.ls+"px";if(typeof placeSide==="function")placeSide()}
+window.addEventListener("resize",refreshPreviewSize);
+// ===== Matn yonidagi jonli emoji (Telegram uslubida): preview va eksportda bir xil animatsiya =====
+Object.assign(state,{sideEmoji:"",sidePos:"right",sideAnim:"auto"});
+const SIDE_AUTO={"😉":"wink","😘":"kiss","😂":"laugh","🤣":"laugh","😍":"heartbeat","❤":"heartbeat","💖":"heartbeat","💗":"heartbeat","💓":"heartbeat","🎉":"party","🥳":"party","😎":"cool","👋":"wave","👍":"thumb","🔥":"flame","🌀":"spin","🔄":"spin"};
+const SIDE_FONT='"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+function sideGraphemes(t){
+  t=String(t||"").trim();if(!t)return[];
+  try{return Array.from(new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(t),x=>x.segment).filter(x=>x.trim()).slice(0,2)}catch(e){return Array.from(t).filter(x=>x.trim()&&x!=="\uFE0F").slice(0,2)}
+}
+function sideKind(g,mode){
+  if(mode&&mode!=="auto")return mode;
+  const b=String(g).replace(/[\uFE0F\u20E3]/g,"");
+  return SIDE_AUTO[b]||SIDE_AUTO[Array.from(b)[0]]||"float";
+}
+// Natija E (emoji o'lchami) birligida: dx,dy; rot (rad); sx,sy; py = aylanish markazining pastga siljishi
+function sideAnimAt(kind,p){
+  const q=p*2,TAU=Math.PI*2,t=q%1;let r={dx:0,dy:0,rot:0,sx:1,sy:1,py:0},b,s;
+  switch(kind){
+    case"wink":b=(t>.40&&t<.52)?Math.sin(Math.PI*(t-.40)/.12):0;r.dy=-Math.abs(Math.sin(q*TAU))*.06;r.rot=Math.sin(q*TAU)*.07;r.sx=1+.04*b;r.sy=1-.30*b;break;
+    case"heartbeat":b=Math.max(0,Math.sin(q*TAU*2));s=1+.16*b*b;r.sx=r.sy=s;break;
+    case"kiss":b=(t>.5&&t<.75)?Math.sin(Math.PI*(t-.5)/.25):0;r.rot=Math.sin(q*TAU)*.14;r.dx=b*.06;r.sx=r.sy=1+.15*b;break;
+    case"laugh":r.dx=Math.sin(q*TAU*6)*.05;r.dy=-Math.abs(Math.sin(q*TAU*2))*.12;r.rot=Math.sin(q*TAU*6)*.05;break;
+    case"party":r.dy=-Math.abs(Math.sin(q*TAU*2))*.2;r.rot=Math.sin(q*TAU*2)*.12;break;
+    case"cool":s=1+.08*Math.sin(q*TAU*2);r.sx=r.sy=s;r.rot=Math.sin(q*TAU)*.05;break;
+    case"wave":r.py=.35;r.rot=Math.sin(q*TAU*2)*.35;break;
+    case"thumb":r.dy=-Math.abs(Math.sin(q*TAU*2))*.12;r.rot=Math.sin(q*TAU*2)*.1;break;
+    case"flame":r.py=.35;r.sx=1-.05*Math.sin(q*TAU*3+1);r.sy=1+.10*Math.sin(q*TAU*3);break;
+    case"spin":r.rot=q*TAU;break;
+    case"bounce":r.dy=-Math.abs(Math.sin(q*TAU*2))*.25;break;
+    case"shake":r.dx=Math.sin(q*TAU*8)*.04;r.rot=Math.sin(q*TAU*8)*.08;break;
+    default:r.dy=Math.sin(q*TAU)*.06;
+  }
+  return r;
+}
+function sideTextWidth(ctx,st,FS){
+  ctx.save();ctx.font=`${st.weight} ${FS}px "${st.font}",system-ui,sans-serif`;
+  const w=Math.max(...String(st.text||" ").split("\n").map(l=>ctx.measureText(l).width+(st.spacing||0)*Math.max(0,l.length-1)));
+  ctx.restore();return w||0;
+}
+// Eksport: matn chizilgandan keyin emoji(lar)ni yon tomonlariga chizadi.
+function drawSideEmoji(ctx,w,h,FS,p,st){
+  const fr=st.sideFrames&&st.sideFrames.length?st.sideFrames:null;
+  const gs=fr?[null]:sideGraphemes(st.sideEmoji);if(!gs.length)return;
+  const ES=Math.min(FS*1.15,w*.3),gap=ES*.12,tw=sideTextWidth(ctx,st,FS),cx=w/2,cy=h/2;
+  const items=[];
+  if(st.sidePos==="left"||st.sidePos==="both")items.push([cx-tw/2-gap-ES/2,gs[0]]);
+  if(st.sidePos==="right"||st.sidePos==="both")items.push([cx+tw/2+gap+ES/2,st.sidePos==="both"?(gs[1]||gs[0]):gs[0]]);
+  items.forEach(([x,g])=>{
+    x=Math.max(ES*.55,Math.min(w-ES*.55,x));
+    if(fr){
+      const f=fr[Math.min(fr.length-1,Math.floor(p*fr.length))];
+      const a=fr.length>1?{dx:0,dy:0,rot:0,sx:1,sy:1,py:0}:sideAnimAt(st.sideAnim==="auto"?"float":st.sideAnim,p);
+      ctx.save();ctx.translate(x+a.dx*ES,cy+a.dy*ES);ctx.translate(0,a.py*ES);ctx.rotate(a.rot);ctx.scale(a.sx,a.sy);ctx.translate(0,-a.py*ES);
+      ctx.drawImage(f,-ES/2,-ES/2,ES,ES);ctx.restore();return;
+    }
+    const a=sideAnimAt(sideKind(g,st.sideAnim),p);
+    ctx.save();ctx.translate(x+a.dx*ES,cy+a.dy*ES);ctx.translate(0,a.py*ES);ctx.rotate(a.rot);ctx.scale(a.sx,a.sy);ctx.translate(0,-a.py*ES);
+    ctx.font=`${Math.round(ES)}px ${SIDE_FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(g,0,0);ctx.restore();
+  });
+}
+// Preview: sahna ichida absolyut joylashgan emojilar (rAF bilan jonlanadi)
+let sideRaf=0,sideEls=[];
+function placeSide(){
+  const stage=document.querySelector("#previewCard .stage");if(!stage)return;
+  cancelAnimationFrame(sideRaf);sideEls.forEach(e=>e.remove());sideEls=[];
+  const fr=state.sideFrames&&state.sideFrames.length?state.sideFrames:null;
+  const gs=fr?[null]:sideGraphemes(state.sideEmoji);if(!gs.length)return;
+  const fs=prevScale().fs,ES=Math.min(fs*1.15,stage.clientWidth*.3),gap=ES*.12;
+  const cv=document.createElement("canvas").getContext("2d"),tw=sideTextWidth(cv,state,fs),W=stage.clientWidth/2;
+  const spec=[];
+  if(state.sidePos==="left"||state.sidePos==="both")spec.push([-(tw/2+gap+ES/2),gs[0]]);
+  if(state.sidePos==="right"||state.sidePos==="both")spec.push([tw/2+gap+ES/2,state.sidePos==="both"?(gs[1]||gs[0]):gs[0]]);
+  spec.forEach(([x,g])=>{
+    x=Math.max(-W+ES*.55,Math.min(W-ES*.55,x));
+    let el;
+    if(fr){el=document.createElement("canvas");el.width=el.height=fr[0].width;el.style.cssText=`position:absolute;left:50%;top:50%;z-index:3;pointer-events:none;width:${ES}px;height:${ES}px`;el._c=el.getContext("2d");el._k=fr.length>1?null:(state.sideAnim==="auto"?"float":state.sideAnim)}
+    else{el=document.createElement("div");el.textContent=g;el.style.cssText=`position:absolute;left:50%;top:50%;z-index:3;pointer-events:none;line-height:1;font:${Math.round(ES)}px ${SIDE_FONT}`;el._k=sideKind(g,state.sideAnim)}
+    el.className="side-emoji";el._x=x;el._es=ES;stage.appendChild(el);sideEls.push(el);
+  });
+  const t0=performance.now(),dur=Math.max(1,state.duration||2);
+  (function tick(now){
+    const p=((((now-t0)/1000)/dur)%1+1)%1;
+    sideEls.forEach(el=>{
+      const a=el._k?sideAnimAt(el._k,p):{dx:0,dy:0,rot:0,sx:1,sy:1,py:0},E=el._es;
+      if(el._c){const f=fr[Math.min(fr.length-1,Math.floor(p*fr.length))];el._c.clearRect(0,0,el.width,el.height);el._c.drawImage(f,0,0,el.width,el.height)}
+      el.style.transformOrigin=`50% ${50+a.py*100}%`;
+      el.style.transform=`translate(${el._x+a.dx*E}px,${a.dy*E}px) translate(-50%,-50%) rotate(${a.rot}rad) scale(${a.sx},${a.sy})`;
+    });
+    sideRaf=requestAnimationFrame(tick);
+  })(t0);
+}
+["sideEmoji","sidePos","sideAnim"].forEach(id=>{const el=$(id);if(!el)return;const f=()=>{state[id]=el.value;placeSide()};el.addEventListener("input",f);el.addEventListener("change",f)});
+window.addEventListener("resize",placeSide);
+
+// ---- Emoji faylini yuklash: .tgs/.json (Lottie), .webm, .gif/.apng/.webp, .png -> kadrlar massivi ----
+state.sideFrames=null;
+const SIDE_S=256;
+function sideCanvas(){const c=document.createElement("canvas");c.width=c.height=SIDE_S;return c}
+function sideFit(c,src,sw,sh){const x=c.getContext("2d"),k=Math.min(SIDE_S/sw,SIDE_S/sh),dw=sw*k,dh=sh*k;x.clearRect(0,0,SIDE_S,SIDE_S);x.drawImage(src,(SIDE_S-dw)/2,(SIDE_S-dh)/2,dw,dh)}
+function loadLottie(){return window.lottie?Promise.resolve(window.lottie):new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js";sc.onload=()=>window.lottie?res(window.lottie):rej(new Error("Lottie yuklanmadi"));sc.onerror=()=>rej(new Error("Lottie kutubxonasi yuklanmadi (internetni tekshiring)"));document.head.appendChild(sc)})}
+async function framesFromLottie(json){
+  const lottie=await loadLottie(),cv=sideCanvas(),holder=document.createElement("div");
+  const anim=lottie.loadAnimation({container:holder,renderer:"canvas",loop:false,autoplay:false,animationData:json,rendererSettings:{context:cv.getContext("2d"),clearCanvas:true,preserveAspectRatio:"xMidYMid meet"}});
+  await new Promise((res,rej)=>{let done=false;const ok=()=>{if(!done){done=true;res()}};anim.addEventListener("DOMLoaded",ok);anim.addEventListener("data_failed",()=>rej(new Error("Lottie fayli noto‘g‘ri")));setTimeout(()=>done||rej(new Error("Lottie o‘qilmadi")),8000)});
+  const total=Math.max(1,anim.totalFrames),N=Math.min(60,Math.max(1,Math.round(total))),out=[];
+  for(let i=0;i<N;i++){anim.goToAndStop(i*total/N,true);const c=sideCanvas();c.getContext("2d").drawImage(cv,0,0);out.push(c)}
+  anim.destroy();return out;
+}
+async function framesFromImage(file){
+  const buf=await file.arrayBuffer(),out=[];
+  if(typeof ImageDecoder!=="undefined"){
+    try{
+      const dec=new ImageDecoder({data:buf,type:file.type||"image/gif"});await dec.tracks.ready;
+      const n=Math.min(60,dec.tracks.selectedTrack.frameCount||1);
+      for(let i=0;i<n;i++){const {image}=await dec.decode({frameIndex:i});const c=sideCanvas();sideFit(c,image,image.displayWidth,image.displayHeight);image.close();out.push(c)}
+      if(out.length)return out;
+    }catch(e){out.length=0}
+  }
+  const bmp=await createImageBitmap(new Blob([buf],{type:file.type||"image/png"}));const c=sideCanvas();sideFit(c,bmp,bmp.width,bmp.height);return[c];
+}
+async function framesFromVideo(file){
+  const url=URL.createObjectURL(file),v=document.createElement("video");v.muted=true;v.playsInline=true;v.src=url;
+  await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error("Videoni o‘qib bo‘lmadi"))});
+  const d=Math.max(.2,Math.min(v.duration||2,6)),N=Math.min(48,Math.max(2,Math.round(d*16))),out=[];
+  for(let i=0;i<N;i++){v.currentTime=Math.min(v.duration||d,i*d/N);await new Promise(r=>{v.onseeked=r});const c=sideCanvas();sideFit(c,v,v.videoWidth,v.videoHeight);out.push(c)}
+  URL.revokeObjectURL(url);return out;
+}
+async function loadSideFile(file){
+  const nm=file.name.toLowerCase(),lab=$("sideFileName");
+  try{
+    lab.textContent="Yuklanmoqda…";let fr;
+    if(nm.endsWith(".tgs")){const txt=await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).text();fr=await framesFromLottie(JSON.parse(txt))}
+    else if(nm.endsWith(".json")){fr=await framesFromLottie(JSON.parse(await file.text()))}
+    else if(nm.endsWith(".webm")||(file.type||"").startsWith("video/")){fr=await framesFromVideo(file)}
+    else{fr=await framesFromImage(file)}
+    if(!fr||!fr.length)throw new Error("Kadr topilmadi");
+    state.sideFrames=fr;lab.textContent="✓ "+file.name+(fr.length>1?" • "+fr.length+" kadr":" • statik (animatsiyani o‘zim beraman)");
+    $("sideFileClear").style.display="block";placeSide();
+  }catch(e){state.sideFrames=null;lab.textContent="✗ "+(e&&e.message?e.message:"Faylni o‘qib bo‘lmadi");$("sideFileClear").style.display="none";placeSide()}
+}
+if($("sideFile")){
+  $("sideFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(f)loadSideFile(f)});
+  $("sideFileClear").addEventListener("click",()=>{state.sideFrames=null;$("sideFile").value="";$("sideFileName").textContent=".tgs  .json (Lottie)  .webm  .gif  .png  .webp";$("sideFileClear").style.display="none";placeSide()});
+}
+{const _ap=apply;apply=function(){const r=_ap.apply(this,arguments);placeSide();return r}}
+
 function apply(){
 const effectLabel=effects.find(e=>e[2]===state.effect)?.[1]||state.effect;
 if($("previewEffect")) $("previewEffect").textContent="• "+effectLabel;
-const t=$("previewText");t.textContent=state.text||" ";t.style.fontFamily=`"${state.font}",system-ui,sans-serif`;t.style.fontSize=state.fontSize+"px";t.style.fontWeight=state.weight;t.style.letterSpacing=state.spacing+"px";t.style.color=state.textColor;
-$("previewCard").style.background=state.transparent?`repeating-conic-gradient(#2a3142 0% 25%,#1d2230 0% 50%) 50%/24px 24px`:state.bgColor;
+const t=$("previewText");t.textContent=state.text||" ";t.style.fontFamily=`"${state.font}",system-ui,sans-serif`;t.style.fontSize=prevScale().fs+"px";t.style.fontWeight=state.weight;t.style.letterSpacing=prevScale().ls+"px";t.style.color=state.textColor;
+$("previewCard").style.background=state.transparent?"conic-gradient(#2b2f40 25%,#1f2230 0 50%,#2b2f40 0 75%,#1f2230 0) 0 0/20px 20px":state.bgColor;
 if(window.__countRaf){cancelAnimationFrame(window.__countRaf);window.__countRaf=0;}t.style.opacity="";
 t.className="";
 if(state.effect==="rainbow"||state.effect==="aurora"){t.style.background=state.effect==="rainbow"?"linear-gradient(90deg,#ff4d6d,#ff9f1c,#ffe66d,#4cd97b,#45caff,#7c5cff,#ff4fd8)":"linear-gradient(90deg,#8d5cff,#39d9ff,#55ffb2,#a76cff,#ff61c8)";t.style.webkitBackgroundClip="text";t.style.backgroundClip="text";t.style.color="transparent"}
@@ -905,6 +1061,8 @@ function updateWebmExportAvailability(){
   $("webmTransparentWarn").style.display=state.transparent?"":"none";
 }
 $("tgType").addEventListener("change",updateWebmExportAvailability);
+$("tgType").addEventListener("change",()=>{if($("tgType").value==="Telegram Sticker"&&!state.transparent&&(!state.bgTheme||state.bgTheme==="none")){state.transparent=true;$("transparency").value="Transparent";apply();updateWebmExportAvailability()}});
+["tgType","size"].forEach(id=>{const el=$(id);if(el)el.addEventListener("change",refreshPreviewSize)});
 $("transparency").onchange=e=>{state.transparent=e.target.value==="Transparent";apply();updateWebmExportAvailability()};
 updateWebmExportAvailability();
 $("check").onclick=()=>{let msg=[];if(state.transparent&&$("tgType").value==="Emoji")msg.push("Shaffof animatsiya emoji formatida qo‘llanmaydi");if($("tgType").value==="Telegram Sticker"&&state.size!=="512 × 512")msg.push("sticker will be exported at 512×512");if($("tgType").value==="Emoji"&&state.size!=="100 × 100")msg.push("emoji will be exported at 100×100");if(state.duration>3)msg.push("duration will be limited to 3s");status(msg.length?"⚠ "+msg.join(" • "):"✓ Ready for Telegram")};
@@ -1040,28 +1198,37 @@ function mlDrawEffectFrame(ctx,w,h,FS,p,state){
   }
   ctx.restore();
 }
+// Telegram stikerida orqa fon bo‘lmasligi kerak: «Background» tanlangan bo‘lsa ham stiker eksporti doim shaffof chiqadi.
 async function exportWebM(telegram=false,returnBlob=false,opts=null){
+  const noTheme=!state.bgTheme||state.bgTheme==="none";   // mavzuli fon tanlangan bo‘lsa, u ataylab fon bilan chiqadi
+  const forceT=telegram&&!opts&&noTheme&&$("tgType").value==="Telegram Sticker"&&!state.transparent;
+  const prevT=state.transparent;
+  if(forceT)state.transparent=true;
+  try{return await exportWebM_core(telegram,returnBlob,opts)}finally{state.transparent=prevT}
+}
+async function exportWebM_core(telegram=false,returnBlob=false,opts=null){
+const st=Object.assign({},state); // eksport boshidagi holat: render paytida matn/effekt o‘zgarsa ham animatsiyalar aralashmaydi
 const grid=opts&&opts.grid||null;
-try{await document.fonts.load(`${state.weight} 64px "${state.font}"`)}catch(e){}
+try{await document.fonts.load(`${st.weight} 64px "${st.font}"`)}catch(e){}
 const tgMode=$("tgType").value;
-if(!grid && state.transparent && tgMode==="Emoji"){status("Shaffof VP9 eksporti faqat 512×512 video sticker uchun");return null}
-const w=grid?grid.cols*100:(telegram?(tgMode==="Emoji"?100:512):parseInt(state.size));
+if(!grid && st.transparent && tgMode==="Emoji"){status("Shaffof VP9 eksporti faqat 512×512 video sticker uchun");return null}
+const w=grid?grid.cols*100:(telegram?(tgMode==="Emoji"?100:512):parseInt(st.size));
 const h=grid?grid.rows*100:w;
 const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
 const ctx=canvas.getContext("2d",{alpha:true});
-const fps=Math.min(parseInt(state.fps)||30,30);
+const fps=Math.min(parseInt(st.fps)||30,30);
 // Matn o‘lchami: oddiy rejimda eski qoida; grid rejimida kenglikka avto-moslash (yoki slayder).
-let FS=Math.min(state.fontSize,w*.16);
+let FS=Math.min(st.fontSize,w*.16);
 if(grid){
   if(grid.autoFit){
     const mctx=document.createElement("canvas").getContext("2d");
-    mctx.font=`${state.weight} 100px "${state.font}",Arial,sans-serif`;
-    const mw=Math.max(1,...String(state.text||" ").split("|").map(t=>mctx.measureText(t.trim()||" ").width));
+    mctx.font=`${st.weight} 100px "${st.font}",Arial,sans-serif`;
+    const mw=Math.max(1,...String(st.text||" ").split("|").map(t=>mctx.measureText(t.trim()||" ").width));
     FS=Math.max(10,Math.min(100*w*.86/mw,h*.78));
-  }else FS=state.fontSize;
+  }else FS=st.fontSize;
 }
-const duration=telegram?Math.min(state.duration,3):state.duration;
-const useServer=grid?true:state.transparent; // faqat shaffof fon serverda; rangli fon brauzerda (tez)
+const duration=telegram?Math.min(st.duration,3):st.duration;
+const useServer=grid?true:st.transparent; // faqat shaffof fon serverda; rangli fon brauzerda (tez)
 if(!useServer && (!window.MediaRecorder||!canvas.captureStream)){status("This browser cannot create Telegram WebM stickers");return null}
 const mimeCandidates=[
   "video/webm;codecs=vp9",
@@ -1073,7 +1240,7 @@ const stream=useServer?null:canvas.captureStream(fps);
 const rec=useServer?null:new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:450000});
 const chunks=[];
 return await new Promise(async (resolve)=>{
-function drawFrame(p){mlDrawEffectFrame(ctx,w,h,FS,p,state)}
+function drawFrame(p){mlDrawEffectFrame(ctx,w,h,FS,p,st);drawSideEmoji(ctx,w,h,FS,p,st)}
 
 
 // ===== Grid: katta kadrni 100×100 bo‘laklarga kesib, har birini shaffof VP9 WEBM qilish =====
@@ -1147,7 +1314,7 @@ if(useServer){
     if(!blob.size)throw new Error("Server bo‘sh WEBM qaytardi");
     if(returnBlob){status("Sticker tayyor ✓");resolve(blob);return;}
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="motionlab-transparent.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
-    status(state.transparent?"Shaffof WebM yuklandi ✓":"Telegram WebM yuklandi ✓");resolve(blob);return;
+    status(st.transparent?"Shaffof WebM yuklandi ✓":"Telegram WebM yuklandi ✓");resolve(blob);return;
   }catch(err){status("Eksport xatosi: "+err.message);resolve(null);return;}
 }
 
@@ -1188,7 +1355,7 @@ function renderPackList(){
     return;
   }
   box.innerHTML=packStickers.map((s,i)=>
-    `<span class="packitem">${i+1}. ${s.name} · ${Math.round(s.blob.size/1024)} KB · ${s.transparent?"shaffof":"fon bilan"}</span>`
+    `<span class="packitem">${i+1}. ${s.name} · ${Math.round(s.blob.size/1024)} KB</span>`
   ).join("");
 }
 
@@ -1210,11 +1377,10 @@ $("addStickerToPack").onclick=async()=>{
     packStickers.push({
       blob,
       name:(state.text||"Sticker").slice(0,24).replace(/\s+/g," "),
-      effect:state.effect,
-      transparent:!!state.transparent
+      effect:state.effect
     });
     renderPackList();
-    status(`Sticker ${packStickers.length} added · ${state.effect} · ${state.transparent?"shaffof":"orqa fon bilan (shaffof emas)"} ✓`);
+    status(`Sticker ${packStickers.length} added · ${state.effect} ✓`);
   }catch(err){
     console.error(err);
     status("Could not create sticker");

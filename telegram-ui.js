@@ -7,6 +7,7 @@
 
   // --- 1) Telegram "Orqaga" tugmasi: mavjud orqaga tugmalarini bosadi
   function goBack(){
+    if (window.mlSets && window.mlSets.isOpen()) { window.mlSets.close(); setTimeout(syncBack, 0); return; }
     var font = $('fontMiniApp');
     if (vis(font)) {
       if (vis($('fontPanel'))) $('fontPanelBack').click(); else $('fontBackBtn').click();
@@ -18,7 +19,7 @@
       if (vis(v)) { var b = v.querySelector('.ml-home-back'); if (b) b.click(); return; }
     }
   }
-  function atHome(){ return !vis($('fontMiniApp')) && vis($('ml-home')); }
+  function atHome(){ return !(window.mlSets && window.mlSets.isOpen()) && !vis($('fontMiniApp')) && vis($('ml-home')); }
   function syncBack(){
     try{
       if (!tg || !tg.BackButton) return;

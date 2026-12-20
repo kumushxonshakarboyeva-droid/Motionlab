@@ -26,9 +26,12 @@
   var ctx = canvas.getContext('2d', { alpha: true });
   var CANVAS_SIZE = 512;
   var img = null;
+  var srcImg = null;
   var imgObjectUrl = null;
   var bgType = 'transparent';
   var direction = 1;
+  var mode = 'spin360';
+  function ease(x){ x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   var playing = false;
   var rafId = null;
   var startTime = null;
@@ -67,6 +70,29 @@
     videoWarn.style.display = (hasImg && !videoExportAllowed()) ? '' : 'none';
   }
 
+  // Doira shaklida kesish: markazdan kvadrat olinadi, doiradan tashqari qismi shaffof bo'ladi.
+  var circleChk = document.getElementById('logospin-circle');
+  function buildImg(){
+    if (!srcImg) return null;
+    if (!circleChk || !circleChk.checked) return srcImg;
+    var side = Math.min(srcImg.width, srcImg.height);
+    var out = Math.min(1024, side);
+    var c = document.createElement('canvas');
+    c.width = out; c.height = out;
+    var x = c.getContext('2d', { alpha: true });
+    x.beginPath();
+    x.arc(out / 2, out / 2, out / 2, 0, Math.PI * 2);
+    x.closePath();
+    x.clip();
+    x.drawImage(srcImg, (srcImg.width - side) / 2, (srcImg.height - side) / 2, side, side, 0, 0, out, out);
+    return c;
+  }
+  if (circleChk) circleChk.addEventListener('change', function(){
+    if (!srcImg || exporting) return;
+    img = buildImg();
+    if (!playing) drawFrame(0);
+  });
+
   function drawFrame(angle){
     var W = CANVAS_SIZE, H = CANVAS_SIZE;
     ctx.clearRect(0, 0, W, H);
@@ -88,15 +114,32 @@
     var ratio = Math.min(maxW / img.width, maxH / img.height);
     var dw = img.width * ratio, dh = img.height * ratio;
     var cx = W / 2, cy = H / 2;
-    var cosA = Math.cos(angle);
-    var scaleX = Math.max(0.04, Math.abs(cosA));
-    var mirror = cosA < 0 ? -1 : 1;
+    var t = Math.abs(angle) / (Math.PI * 2); t = t - Math.floor(t);
+    var sx = 1, sy = 1, oy = 0, mirror = 1, hlA = angle, shx = 1;
+    if (mode === 'spin360') {
+      var c0 = Math.cos(angle); sx = Math.max(0.04, Math.abs(c0)); mirror = c0 < 0 ? -1 : 1; shx = sx;
+    } else if (mode === 'spin180') {
+      var a2;
+      if (t < 0.4) a2 = Math.PI * ease(t / 0.4);
+      else if (t < 0.5) a2 = Math.PI;
+      else if (t < 0.9) a2 = Math.PI * (1 - ease((t - 0.5) / 0.4));
+      else a2 = 0;
+      var c1 = Math.cos(a2); sx = Math.max(0.04, Math.abs(c1)); mirror = c1 < 0 ? -1 : 1; hlA = a2; shx = sx;
+    } else if (mode === 'bounce') {
+      var s1 = Math.abs(Math.sin(t * Math.PI * 2));
+      oy = -s1 * H * 0.16;
+      sx = 1 + 0.10 * (1 - s1); sy = 1 - 0.14 * (1 - s1) + 0.04 * s1;
+      shx = 1 - 0.45 * s1;
+    } else if (mode === 'pulse') {
+      var pc = 1 + 0.18 * Math.max(0, Math.sin(t * Math.PI * 4));
+      sx = pc; sy = pc; shx = pc;
+    }
 
     if (shadowChk.checked) {
       ctx.save();
       ctx.translate(cx, cy + dh / 2 + 16);
-      ctx.scale(scaleX, 1);
-      ctx.fillStyle = 'rgba(0,0,0,' + (0.32 * scaleX).toFixed(2) + ')';
+      ctx.scale(shx, 1);
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.32 * Math.min(1, shx)).toFixed(2) + ')';
       ctx.beginPath();
       ctx.ellipse(0, 0, dw * 0.42, 10, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -104,16 +147,16 @@
     }
 
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scaleX * mirror, 1);
+    ctx.translate(cx, cy + oy);
+    ctx.scale(sx * mirror, sy);
     ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
 
     if (highlightChk.checked) {
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(scaleX, 1);
-      var pos = (Math.sin(angle) + 1) / 2;
+      ctx.translate(cx, cy + oy);
+      ctx.scale(sx, sy);
+      var pos = (Math.sin(hlA) + 1) / 2;
       var hl = ctx.createLinearGradient(-dw / 2, 0, dw / 2, 0);
       hl.addColorStop(Math.max(0, pos - 0.18), 'rgba(255,255,255,0)');
       hl.addColorStop(pos, 'rgba(255,255,255,0.32)');
@@ -158,7 +201,8 @@
     im.onload = function(){
       if (imgObjectUrl) URL.revokeObjectURL(imgObjectUrl); // avoid leaking previous blob URLs
       imgObjectUrl = url;
-      img = im;
+      srcImg = im;
+      img = buildImg();
       emptyLabel.style.display = 'none';
       refreshExportButtons();
       drawFrame(0);
@@ -187,6 +231,16 @@
     if (!btn || exporting) return;
     direction = parseInt(btn.getAttribute('data-dir'), 10);
     Array.prototype.forEach.call(dirPresets.querySelectorAll('.preset'), function(b){ b.classList.toggle('active', b === btn); });
+  });
+
+  var modePresets = document.getElementById('logospin-modePresets');
+  modePresets.addEventListener('click', function(e){
+    var btn = e.target.closest('.preset');
+    if (!btn || exporting) return;
+    mode = btn.getAttribute('data-mode');
+    Array.prototype.forEach.call(modePresets.querySelectorAll('.preset'), function(b){ b.classList.toggle('active', b === btn); });
+    dirPresets.parentNode.style.display = (mode === 'spin360') ? '' : 'none';
+    if (!playing) drawFrame(0);
   });
 
   colorInput.addEventListener('input', function(){ colorHex.value = colorInput.value; });

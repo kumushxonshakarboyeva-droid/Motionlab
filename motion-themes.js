@@ -29,8 +29,9 @@
     x.save(); x.font = '800 34px ' + o.f + ', sans-serif'; x.fillStyle = o.tc; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Aa', 100, 54); x.restore();
     var lb = document.createElement('span'); lb.textContent = o.n + (o.anim ? ' \u2728' : ''); b.appendChild(c); b.appendChild(lb);
     b.addEventListener('click', function(){
-      if (state.bgTheme === o.k) { state.bgTheme = 'none'; apply(); return; }
-      state.bgTheme = o.k;
+      if (state.bgTheme === o.k) { themeOff(false); return; }
+      if (!state.bgTheme || state.bgTheme === 'none') stashPrev();
+      state.bgTheme = o.k; stashed = '';
       var tr = $('transparency'); if (tr && tr.value !== 'Background') { tr.value = 'Background'; fire(tr, ['change']); }
       var f = $('font'), nm = o.f.replace(/'/g, '');
       if (f && [].some.call(f.options, function(op){ return op.value === nm; })) { f.value = nm; fire(f, ['input', 'change']); }
@@ -40,7 +41,32 @@
     });
     grid.appendChild(b);
   });
+  // ---- Effekt tanlanganda mavzuli fonni o'chirish / qaytarish
+  var prev = null, stashed = '', autoOff = true;
+  function stashPrev(){ var tr = $('transparency'), tc = $('textColor'), th = $('textHex'), f = $('font'); prev = { tr: tr && tr.value, tc: tc && tc.value, th: th && th.value, f: f && f.value }; }
+  function themeOff(auto){
+    var k = state.bgTheme; if (!k || k === 'none') return;
+    state.bgTheme = 'none'; if (auto) stashed = k;
+    if (prev) { var tr = $('transparency'), tc = $('textColor'), th = $('textHex'), f = $('font');
+      if (tr && prev.tr != null && tr.value !== prev.tr) { tr.value = prev.tr; fire(tr, ['change']); }
+      if (tc && prev.tc != null) { tc.value = prev.tc; fire(tc, ['input', 'change']); } if (th && prev.th != null) th.value = prev.th;
+      if (f && prev.f != null && f.value !== prev.f) { f.value = prev.f; fire(f, ['input', 'change']); } }
+    apply();
+  }
+  function themeBack(){ if (!stashed) return; var b = list.querySelector('.ml-themebtn[data-k="' + stashed + '"]'); stashed = ''; if (b) b.click(); else apply(); }
+  var bar = document.createElement('div'); bar.id = 'mlThemeHold'; bar.className = 'ml-themehold';
+  bar.innerHTML = '<label class="ml-themehold-row"><input type="checkbox" id="mlThemeAuto" checked><span>Effekt tanlaganda mavzuli fonni o\u2018chirish</span></label>' +
+    '<div class="ml-themehold-msg" id="mlThemeMsg" style="display:none"><span id="mlThemeMsgT"></span><button type="button" id="mlThemeBack">\u21A9 Fonni qaytarish</button></div>';
+  list.parentNode.insertBefore(bar, list);
+  $('mlThemeAuto').addEventListener('change', function(){ autoOff = this.checked; });
+  $('mlThemeBack').addEventListener('click', themeBack);
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-effect]'); if (!b || !autoOff) return;
+    if (state.bgTheme && state.bgTheme !== 'none') { themeOff(true); }
+  });
+  function syncMsg(){ var m = $('mlThemeMsg'); if (!m) return; var on = !!stashed && (!state.bgTheme || state.bgTheme === 'none');
+    m.style.display = on ? '' : 'none'; if (on) { var o = TH.list.filter(function(x){ return x.k === stashed; })[0]; $('mlThemeMsgT').textContent = 'Mavzuli fon o\u2018chirildi' + (o ? ' (' + o.n + ')' : ''); } }
   var _apply = window.apply;
-  window.apply = function(){ var r = _apply.apply(this, arguments); try { paint(); mark(); } catch (e) {} return r; };
+  window.apply = function(){ var r = _apply.apply(this, arguments); try { paint(); mark(); syncMsg(); } catch (e) {} return r; };
   apply();
 })();

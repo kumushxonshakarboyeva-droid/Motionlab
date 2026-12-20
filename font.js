@@ -377,40 +377,68 @@ document.getElementById('fontAiGenerate').onclick=async()=>{
 const UZ_LATIN_CHARS=['A','B','D','E','F','G','\u011E','H','I','J','K','L','M','N','O','\u00D6','P','Q','R','S','\u015E','T','U','V','X','Y','Z','\u00C7','\u02BC','0','1','2','3','4','5','6','7','8','9'];
 const UZ_FILE_NAMES={'\u011E':'G_breve','\u00D6':'O_umlaut','\u015E':'S_cedilla','\u00C7':'C_cedilla','\u02BC':'tutuq'};
 function safeFileName(s){return UZ_FILE_NAMES[s]||(s.replace(/[^\w]/g,'_')||'char');}
-document.getElementById('fontBulkExport').onclick=async()=>{
-  const btn=document.getElementById('fontBulkExport'),status=document.getElementById('fontBulkStatus');
-  if(!window.JSZip){alert('ZIP kutubxonasi yuklanmadi — internet aloqasini tekshiring va sahifani qayta yuklang.');return;}
+// Hamma harfni joriy sozlama (uslub, fon, shakl, rang) bilan chizadi — ko'rinib turgan harf bilan bir xil natija.
+async function bulkRender(status,btn,label){
+  const letterEl=document.getElementById('fontLetter'),prev=letterEl.value;
+  const zipTiles=[],packTiles=[];
+  try{
+    for(let i=0;i<UZ_LATIN_CHARS.length;i++){
+      const ch=UZ_LATIN_CHARS[i];
+      btn.textContent=label;
+      status.textContent=(i+1)+'/'+UZ_LATIN_CHARS.length+' \u2014 "'+ch+'"';
+      letterEl.value=ch;
+      await draw();
+      const blob=await toOutBlob(c);
+      zipTiles.push({ch,blob});
+      const t=document.createElement('canvas');t.width=100;t.height=100;
+      const tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(c,0,0,100,100);
+      packTiles.push({ch,blob:await new Promise(ok=>t.toBlob(ok,'image/png'))});
+      await new Promise(r=>setTimeout(r,0));
+    }
+  }finally{letterEl.value=prev;}
+  return {zipTiles,packTiles};
+}
+async function bulkToPack(packTiles,status){
+  if(typeof window.mlCreateEmojiPack!=='function')throw new Error('Telegram funksiyasi yuklanmadi');
+  const f=packFields();
+  const r=await window.mlCreateEmojiPack({title:f.title,name:f.name,emoji:f.emoji||'\uD83D\uDE00',
+    tiles:packTiles.map(x=>({blob:x.blob,ext:'png',kind:'png'})),onStatus:m=>{status.textContent=m;}});
+  return r;
+}
+async function bulkRun(btn,doZip,doPack){
+  const status=document.getElementById('fontBulkStatus'),others=['fontBulkExport','fontBulkPack'].map(id=>document.getElementById(id)).filter(Boolean);
   if(btn.disabled)return;
-  btn.disabled=true;const origText=btn.textContent;
-  const family=document.getElementById('fontFamily').value;
-  await ensureFont(family);
-  const weight=FONT_WEIGHTS[family]||800;
-  const color=document.getElementById('fontColor').value;
-  const sizeVal=Math.min(+document.getElementById('fontPngSize').value,900);
-  const zip=new JSZip();
-  for(let i=0;i<UZ_LATIN_CHARS.length;i++){
-    const ch=UZ_LATIN_CHARS[i];
-    btn.textContent='Yaratilmoqda...';
-    status.textContent=(i+1)+'/'+UZ_LATIN_CHARS.length+' — "'+ch+'"';
-    ctx.clearRect(0,0,1024,1024);
-    ctx.font=weight+' '+sizeVal+'px "'+family+'"';
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle=color;
-    ctx.fillText(ch,512,512);
-    if(fillStyleMode==='flowers')paintFlowers(ctx,1024,1024,0,false);
-    const blob=await toOutBlob(c);
-    zip.file((i+1<10?'0':'')+(i+1)+'_'+safeFileName(ch)+'.png',blob);
-    await new Promise(r=>setTimeout(r,0));
-  }
-  status.textContent='ZIP tayyorlanmoqda...';
-  const zipBlob=await zip.generateAsync({type:'blob'});
-  const url=URL.createObjectURL(zipBlob);
-  const a=document.createElement('a');a.download='uzbek-yangi-alifbo-raqamlar.zip';a.href=url;a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),5000);
-  btn.disabled=false;btn.textContent=origText;
-  status.textContent='Tayyor! '+UZ_LATIN_CHARS.length+' ta fayl yuklandi.';
-  draw();
-};
+  if(doZip&&!window.JSZip){alert('ZIP kutubxonasi yuklanmadi \u2014 internet aloqasini tekshiring va sahifani qayta yuklang.');return;}
+  others.forEach(x=>x.disabled=true);const orig=btn.textContent;
+  let msg=[];
+  try{
+    const {zipTiles,packTiles}=await bulkRender(status,btn,'Yaratilmoqda...');
+    if(doZip){
+      const zip=new JSZip();
+      zipTiles.forEach((x,i)=>zip.file((i+1<10?'0':'')+(i+1)+'_'+safeFileName(x.ch)+'.png',x.blob));
+      status.textContent='ZIP tayyorlanmoqda...';
+      const zb=await zip.generateAsync({type:'blob'});
+      const url=URL.createObjectURL(zb);const a=document.createElement('a');a.download='uzbek-yangi-alifbo-raqamlar.zip';a.href=url;a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),5000);
+      msg.push('ZIP: '+zipTiles.length+' ta fayl');
+    }
+    if(doPack){
+      try{status.textContent='Telegram\u2019ga yuborilmoqda\u2026';await bulkToPack(packTiles,status);msg.push('to\u2018plamga '+packTiles.length+' ta harf qo\u2018shildi \u2713');}
+      catch(err){console.error(err);msg.push('to\u2018plam xatosi: '+err.message);}
+    }
+    status.textContent='Tayyor! '+msg.join(' \u2022 ');
+  }catch(err){console.error(err);status.textContent='Xatolik: '+err.message;}
+  finally{others.forEach(x=>x.disabled=false);btn.textContent=orig;draw();}
+}
+document.getElementById('fontBulkExport').onclick=function(){bulkRun(this,true,true);};
+(function(){
+  const z=document.getElementById('fontBulkExport');if(!z||document.getElementById('fontBulkPack'))return;
+  z.textContent='\uD83D\uDCE6 Alifbo + 0-9 \u2014 ZIP va to\u2018plamga hammasini qo\u2018shish';
+  const p=document.createElement('button');p.id='fontBulkPack';p.className=z.className;p.style.cssText=z.style.cssText;
+  p.textContent='\u2795 Faqat to\u2018plamga: hamma harf (A\u2013Z, \u00D6 \u011E \u015E \u00C7, 0\u20139)';
+  p.onclick=function(){bulkRun(this,false,true);};
+  z.insertAdjacentElement('afterend',p);
+})();
 
 // Bitta kadrni berilgan 512×512 kontekstga chizadi (jonli ko'rinish ham, eksport ham shuni ishlatadi)
 function drawAnimFrame(cx,p){

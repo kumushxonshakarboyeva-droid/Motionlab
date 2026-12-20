@@ -32,3 +32,20 @@
 .ml-themebtn{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:12px;border:2px solid #2d3443;background:#191e28;color:#fff;min-height:44px;font-size:13px;font-weight:600;text-align:center}
 .ml-themebtn canvas{width:100%;height:auto;aspect-ratio:2/1;border-radius:8px;display:block}
 .ml-themebtn.on{border-color:#8a6cff;background:rgba(125,92,255,.22)}
+
+/* Jonli emoji palitrasi */
+.mlx-pal{display:flex;flex-wrap:wrap;gap:6px}
+.mlx-pal button{font-size:22px;line-height:1;width:44px;height:44px;border-radius:12px;border:1px solid var(--line,#2d3443);background:#171b26;padding:0}
+.mlx-pal button:active{transform:scale(.94)}
+/* Jonli emoji: galereya (to'r) ko'rinishi, 2 qator ko'rinadi, qolganini yuqoriga-pastga skrol qilinadi */
+.mlx-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;max-height:118px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-snap-type:y proximity;padding:6px;border:1px solid var(--line,#2d3443);border-radius:14px;background:rgba(255,255,255,.02)}
+.mlx-pal button{width:100%;height:50px;scroll-snap-align:start}
+
+/* Mavzuli fon ro'yxati: skrol bo'ladi (juda uzun bo'lib ketmasin) */
+#mlThemeList,#title-themeList{max-height:360px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px 8px 2px;border:1px solid #2d3443;border-radius:14px;background:rgba(255,255,255,.02)}
+#mlThemeList .ml-themeh:first-child,#title-themeList .ml-themeh:first-child{margin-top:6px}
+.ml-themehold{margin:6px 0 10px}
+.ml-themehold-row{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.ml-themehold-row input{width:22px;height:22px;flex:0 0 22px}
+.ml-themehold-msg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(125,92,255,.16);border:1px solid #8a6cff;font-size:13px}
+.ml-themehold-msg button{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#7c5cff;color:#fff;font-weight:700;font-size:13px}

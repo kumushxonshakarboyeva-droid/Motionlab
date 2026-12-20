@@ -11,11 +11,11 @@
     { id:'grid',   icon:'\uD83D\uDD33', name:'Grid Generator',  desc:'Rasm, GIF yoki videoni emoji to\u2018riga bo\u2018lish' },
     { id:'motion', icon:'\uD83C\uDFAC', name:'Motion',          desc:'Animatsiyali matn va effektlar' },
     { id:'logo',   icon:'\uD83D\uDD04', name:'Logo animatsiyasi', desc:'Logotipni 360\u00B0 aylantirib animatsiya qilish' },
-    { id:'vector', icon:'\uD83C\uDD70\uFE0F', name:'Vector Font Generator', desc:'Vektor konturli harflar', soon:true },
-    { id:'loop',   icon:'\u267E\uFE0F', name:'Loop Generator',  desc:'Takrorlanuvchi naqshli animatsiyalar', soon:true },
-    { id:'create', icon:'\u2795',       name:'Create Emoji Set', desc:'Media, ZIP yoki emojilardan to\u2018plam yaratish', soon:true },
-    { id:'copy',   icon:'\uD83D\uDCCB', name:'Copy Emoji Set',  desc:'Emoji to\u2018plamini o\u2018zingizniki qilib nusxalash', soon:true },
-    { id:'combine',icon:'\uD83E\uDDE9', name:'Combine Emoji Set', desc:'Bir nechta to\u2018plamni bittaga qo\u2018shish', soon:true }
+    { id:'vector', icon:'\uD83C\uDD70\uFE0F', name:'Vector Font Generator', desc:'Vektor konturli harflar' },
+    { id:'loop',   icon:'\u267E\uFE0F', name:'Loop Generator',  desc:'Takrorlanuvchi naqshli animatsiyalar' },
+    { id:'create', icon:'\u2795',       name:'Create Emoji Set', desc:'Media, ZIP yoki emojilardan to\u2018plam yaratish' },
+    { id:'copy',   icon:'\uD83D\uDCCB', name:'Copy Emoji Set',  desc:'Emoji to\u2018plamini o\u2018zingizniki qilib nusxalash' },
+    { id:'combine',icon:'\uD83E\uDDE9', name:'Combine Emoji Set', desc:'Bir nechta to\u2018plamni bittaga qo\u2018shish' }
   ];
 
   var tools = document.createElement('div'); tools.id = 'ml-tools';
@@ -37,7 +37,12 @@
     grid: function(){ openView('grid'); },
     packs: function(){ openView('packs'); },
     motion: function(){ openView('motion'); },
-    logo: function(){ openView('logospin'); }
+    logo: function(){ openView('logospin'); },
+    vector: function(){ if (window.mlVec) window.mlVec.open(); },
+    loop: function(){ if (window.mlLoop) window.mlLoop.open(); },
+    create: function(){ if (window.mlCreateSet) window.mlCreateSet.open(); },
+    copy: function(){ if (window.mlSets) window.mlSets.open('copy'); },
+    combine: function(){ if (window.mlSets) window.mlSets.open('combine'); }
   };
   tools.addEventListener('click', function(e){
     var c = e.target.closest('[data-open]'); if (!c || c.disabled) return;

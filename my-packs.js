@@ -2,7 +2,9 @@
 // Yozib borish mlFetch orqali (Motion, Emoji Grid, Emoji Title, Logo, Font — hammasi shu yo‘ldan ketadi), shuning uchun
 // boshqa fayllarga tegilmaydi. Ma'lumot shu qurilmada (localStorage) va Telegram CloudStorage'da (bo‘lsa) saqlanadi.
 (function(){
-  var KEY = 'mlMyPacks:v1', CLOUD_KEY = 'mlMyPacks', MAX = 60, MAX_THUMBS = 4;
+  // Ro‘yxat Telegram akkaunt bo‘yicha ajratiladi: bir qurilmada bir nechta akkaunt bo‘lsa, bir-birining to‘plamini ko‘rmaydi.
+  var UID = (function(){ try { var u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user; return u && u.id ? String(u.id) : 'guest'; } catch (e) { return 'guest'; } })();
+  var KEY = 'mlMyPacks:v2:' + UID, CLOUD_KEY = 'mlMyPacks', MAX = 60, MAX_THUMBS = 4;
   var view = document.getElementById('packs-view'); if (!view) return;
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }

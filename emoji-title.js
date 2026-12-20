@@ -81,7 +81,7 @@
   // === Matn effektlari (Font bo'limidagidek): to'ldirish, soya, shakl, preset, chat ko'rinishi ===
   var FXIDS = ['title-font','title-color','title-colorHex','title-bgMode','title-bgColor','title-bgColorHex',
     'title-fillType','title-dir','title-color2','title-shOn','title-shBlur','title-shX','title-shY','title-shColor','title-shapeType','title-shapeColor',
-    'title-motion','title-speed','title-particle','title-partSize'];
+    'title-motion','title-speed','title-particle','title-partSize','title-alive'];
   FXIDS.push('title-stripN','title-dur','title-sfType','title-sfColor2','title-sfDir','title-sfSpeed','title-scrollDir','title-bgFx','title-bgTheme');
   var fxHost = document.getElementById('titleFx');
   function fxSel(id, opts){ return '<select id="'+id+'">'+opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('')+'</select>'; }
@@ -114,6 +114,7 @@
       '<div class="field"><label>Tezlik</label>'+fxSel('title-speed',[['1','1\u00D7'],['2','2\u00D7'],['3','3\u00D7']])+'</div></div>'+
       '<div id="title-scrollBox" style="display:none"><div class="field"><label>Surilish yo\u2018nalishi</label>'+fxSel('title-scrollDir',[['fromLeft','\u2192 Chapdan'],['fromRight','\u2190 O\u2018ngdan'],['fromTop','\u2193 Tepadan'],['fromBottom','\u2191 Pastdan']])+'</div></div>'+
       '<div class="field"><label>Davomiylik</label>'+fxSel('title-dur',[['3','3 soniya'],['2','2 soniya'],['1','1 soniya']])+'</div>'+
+      '<div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="title-alive" checked> \uD83D\uDE09 Matndagi emoji belgilar o\u2018zi jonlansin</label></div>'+
       '<div class="hint" style="margin:0">Animatsiyali rejimda har bir emoji serverda tayyorlanadi (10\u201340 soniya) va video emoji bo\u2018lib yuboriladi.</div>')+
     fxSec('particles',
       '<div class="row"><div class="field"><label>Particle</label>'+fxSel('title-particle',[['none','Yo\u2018q'],['stars','Yulduzchalar'],['snow','Qor'],['hearts','Yurakchalar']])+'</div>'+
@@ -130,6 +131,7 @@
       shOn: !!(on && on.checked), blur: +fxGet('title-shBlur',3), x: +fxGet('title-shX',2), y: +fxGet('title-shY',2), shColor: fxGet('title-shColor','#000000'),
       shape: fxGet('title-shapeType','none'), shapeColor: fxGet('title-shapeColor','#7d5cff'),
       motion: fxGet('title-motion','none'), speed: Math.max(1, Math.round(+fxGet('title-speed',1)) || 1), particle: fxGet('title-particle','none'), partSize: +fxGet('title-partSize',1) || 1,
+      alive: !!(document.getElementById('title-alive') && document.getElementById('title-alive').checked),
       sfType: fxGet('title-sfType','solid'), sfC2: fxGet('title-sfColor2','#ff4fa3'), sfDir: fxGet('title-sfDir','right'), sfSpeed: Math.max(1, Math.round(+fxGet('title-sfSpeed',1)) || 1), scrollDir: fxGet('title-scrollDir','fromLeft'), bgFx: fxGet('title-bgFx','none'), bgTheme: fxGet('title-bgTheme','none') };
   }
   function fxFillStyle(ctx, st, color, cx0, cy0, size){
@@ -445,6 +447,7 @@
     if (st.bgTheme !== 'none' && window.mlBgThemes) window.mlBgThemes.draw(ctx, st.bgTheme, 100, 100, anim ? anim.p : 0);
     fxDrawShape(ctx, st, 100, anim);
     var maxW = (st.shape === 'none') ? 84 : 64;
+    var aliveK = (anim && st.alive) ? tileAliveKind(token) : null;
     var fontFamily = fontSelect.value;
     var fontSize = 56;
     ctx.textAlign = 'center';
@@ -464,9 +467,11 @@
       ctx.fillText(token, sp.x, sp.y);
     } else {
       if (anim && st.motion !== 'none') motionTransform(ctx, st, anim);
+      if (aliveK) aliveTransform(ctx, aliveK, anim.p, st.speed, 50, 54);
       ctx.fillText(token, 50, 54);
     }
     ctx.restore();
+    if (aliveK) aliveFx(ctx, aliveK, anim.p, st.speed, 50, 54);
     if (anim && st.particle !== 'none') paintParts(ctx, st, anim);
     postFx(c, st, anim, ((anim && anim.idx) || 0) * 100);
     return c;
@@ -500,7 +505,7 @@
     var maxW = W - 2 * (st.shape === 'none' ? 8 : 26), fs = 56, tw = 0, cy = 54;
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     do { ctx.font = '800 ' + fs + 'px ' + fontSelect.value + ', sans-serif'; tw = ctx.measureText(text).width; if (tw <= maxW) break; fs -= 2; } while (fs > 10);
-    var x0 = (W - tw) / 2;
+    var x0 = (W - tw) / 2, aliveList = null;
     var gsize = st.fill === 'rainbow' ? tw * 1.05
       : (st.dir === 'right' || st.dir === 'left') ? tw / .84
       : (st.dir === 'dr' || st.dir === 'ur') ? tw / .84 * .75 : fs;
@@ -518,9 +523,10 @@
       ctx.fillText(text, sp.x - tw / 2, sp.y);
     } else {
       if (anim && st.motion !== 'none') motionTransform(ctx, st, anim, W / 2, cy);
-      ctx.fillText(text, x0, cy);
+      if (anim && st.alive) aliveList = drawRunsAlive(ctx, text, x0, cy, anim.p, st.speed); else ctx.fillText(text, x0, cy);
     }
     ctx.restore();
+    if (aliveList) aliveList.forEach(function(f){ aliveFx(ctx, f.kind, anim.p, st.speed, f.cx, f.cy); });
     if (anim && st.particle !== 'none') {
       for (var k2 = 0; k2 < n; k2++) { ctx.save(); ctx.translate(k2 * 100, 0); paintParts(ctx, st, { p: anim.p, idx: k2 }); ctx.restore(); }
     }
@@ -588,7 +594,8 @@
     ctx.restore();
   }
   function durMs(){ var d = +fxGet('title-dur', 3); return d === 1 ? 1000 : d === 2 ? 2000 : 2800; }
-  function isAnimated(){ var st = fxState(); return (window.mlBgThemes && window.mlBgThemes.animated(st.bgTheme)) || st.motion !== 'none' || st.particle !== 'none' || st.bgFx === 'flag' || st.bgFx === 'boom' || (st.shape !== 'none' && (st.bgFx !== 'none' || (st.sfType !== 'solid' && st.sfDir !== 'none'))); }
+  function isAnimatedBase(){ var st = fxState(); return (window.mlBgThemes && window.mlBgThemes.animated(st.bgTheme)) || st.motion !== 'none' || st.particle !== 'none' || st.bgFx === 'flag' || st.bgFx === 'boom' || (st.shape !== 'none' && (st.bgFx !== 'none' || (st.sfType !== 'solid' && st.sfDir !== 'none'))); }
+  function isAnimated(){ return isAnimatedBase() || (fxState().alive && hasAliveEmoji(textInput.value)); }
 
   var lastTokens = [], lastCanvases = [], loop = null;
   function stopLoop(){ if (loop) { cancelAnimationFrame(loop.raf); loop = null; } }
@@ -666,11 +673,103 @@
     return out;
   }
   window.mlSyllables = syllabify;
+
+  // === Jonli emoji: 😉 😍 😘 kabi belgilar o'zi harakatlanadi (p in [0,1) bo'yicha davriy) ===
+  var EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+  var ALIVE = { '😉':'wink', '😜':'wink', '😍':'heartbeat', '🥰':'heartbeat', '❤':'heartbeat', '💖':'heartbeat', '😘':'kiss', '😂':'laugh', '🤣':'laugh',
+    '🥳':'party', '🎉':'party', '😎':'cool', '🤩':'cool', '👋':'wave', '👍':'thumb', '🔥':'flame', '⭐':'spin', '🌟':'spin' };
+  var PALETTE = ['😉','😍','😘','😂','🥳','😎','🥰','🤩','😜','❤️','🔥','⭐','🎉','👍','👋'];
+  function splitRuns(text){
+    var out = [], last = 0, m; EMOJI_RE.lastIndex = 0;
+    while ((m = EMOJI_RE.exec(text))) { if (m.index > last) out.push({ t: text.slice(last, m.index), e: false }); out.push({ t: m[0], e: true }); last = m.index + m[0].length; }
+    if (last < text.length) out.push({ t: text.slice(last), e: false });
+    return out;
+  }
+  function graphemes(s){
+    if (window.Intl && Intl.Segmenter) { try { return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), function(x){ return x.segment; }); } catch (er) {} }
+    var out = []; splitRuns(s).forEach(function(r){ if (r.e) out.push(r.t); else Array.from(r.t).forEach(function(ch){ out.push(ch); }); }); return out;
+  }
+  function splitEmojiTokens(tokens){
+    var out = []; tokens.forEach(function(t){ splitRuns(t).forEach(function(r){ out.push(r.t); }); }); return out;
+  }
+  function hasAliveEmoji(text){ return splitRuns(String(text || '')).some(function(r){ return r.e; }); }
+  function aliveKind(g){
+    var base = g.replace(/[\uFE0F\u20E3]/g, '').replace(/[\u{1F3FB}-\u{1F3FF}]/gu, '');
+    return ALIVE[base] || ALIVE[Array.from(base)[0]] || 'float';
+  }
+  function tileAliveKind(token){
+    if (typeof token !== 'string') return null;
+    var runs = splitRuns(token);
+    return (runs.length === 1 && runs[0].e) ? aliveKind(runs[0].t) : null;
+  }
+  function aliveTransform(ctx, kind, p, speed, cx, cy){
+    var q = p * speed, TAU = Math.PI * 2, t = q % 1, s, b;
+    ctx.translate(cx, cy - 4);
+    switch (kind) {
+      case 'wink': b = (t > 0.40 && t < 0.52) ? Math.sin(Math.PI * (t - 0.40) / 0.12) : 0; ctx.translate(0, -Math.abs(Math.sin(q * TAU)) * 3); ctx.rotate(Math.sin(q * TAU) * 0.07); ctx.scale(1 + 0.04 * b, 1 - 0.30 * b); break;
+      case 'heartbeat': b = Math.max(0, Math.sin(q * TAU * 2)); s = 1 + 0.16 * b * b; ctx.scale(s, s); break;
+      case 'kiss': b = (t > 0.5 && t < 0.75) ? Math.sin(Math.PI * (t - 0.5) / 0.25) : 0; ctx.rotate(Math.sin(q * TAU) * 0.14); ctx.translate(b * 3, 0); ctx.scale(1 + 0.15 * b, 1 + 0.15 * b); break;
+      case 'laugh': ctx.translate(Math.sin(q * TAU * 6) * 2.5, -Math.abs(Math.sin(q * TAU * 2)) * 6); ctx.rotate(Math.sin(q * TAU * 6) * 0.05); break;
+      case 'party': ctx.translate(0, -Math.abs(Math.sin(q * TAU * 2)) * 10); ctx.rotate(Math.sin(q * TAU * 2) * 0.12); break;
+      case 'cool': s = 1 + 0.08 * Math.sin(q * TAU * 2); ctx.scale(s, s); ctx.rotate(Math.sin(q * TAU) * 0.05); break;
+      case 'wave': ctx.translate(0, 26); ctx.rotate(Math.sin(q * TAU * 2) * 0.35); ctx.translate(0, -26); break;
+      case 'thumb': ctx.translate(0, -Math.abs(Math.sin(q * TAU * 2)) * 7); ctx.rotate(Math.sin(q * TAU * 2) * 0.1); break;
+      case 'flame': ctx.translate(0, 26); ctx.scale(1 - 0.05 * Math.sin(q * TAU * 3 + 1), 1 + 0.10 * Math.sin(q * TAU * 3)); ctx.translate(0, -26); break;
+      case 'spin': ctx.rotate(q * TAU); break;
+      default: ctx.translate(0, Math.sin(q * TAU) * 4);
+    }
+    ctx.translate(-cx, -(cy - 4));
+  }
+  function aliveFx(ctx, kind, p, speed, cx, cy){
+    var q = p * speed, TAU = Math.PI * 2, i, ph, a, x, y, r;
+    function heart(hx, hy, h, col, al){ ctx.globalAlpha = al; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(hx, hy + h); ctx.bezierCurveTo(hx - h * 2, hy - h * 0.2, hx - h * 0.9, hy - h * 1.6, hx, hy - h * 0.5); ctx.bezierCurveTo(hx + h * 0.9, hy - h * 1.6, hx + h * 2, hy - h * 0.2, hx, hy + h); ctx.fill(); }
+    function spark(sx, sy, sr, al){ ctx.globalAlpha = al; ctx.fillStyle = '#fff6b0'; ctx.beginPath(); ctx.moveTo(sx, sy - sr * 1.8); ctx.quadraticCurveTo(sx, sy, sx + sr * 1.8, sy); ctx.quadraticCurveTo(sx, sy, sx, sy + sr * 1.8); ctx.quadraticCurveTo(sx, sy, sx - sr * 1.8, sy); ctx.quadraticCurveTo(sx, sy, sx, sy - sr * 1.8); ctx.fill(); }
+    ctx.save();
+    if (kind === 'heartbeat') {
+      for (i = 0; i < 5; i++) { ph = (q + i / 5) % 1; heart(cx + (rnd(i, 1) * 2 - 1) * 24, cy - 14 - ph * 34, 2.2 + rnd(i, 2) * 2, '#ff5c8a', 1 - ph); }
+    } else if (kind === 'kiss') {
+      for (i = 0; i < 4; i++) { ph = (q + i / 4) % 1; heart(cx + 10 + ph * 30, cy - 6 - ph * 28 - i * 2, 2.4 + rnd(i, 3) * 1.6, '#ff3d77', 1 - ph); }
+    } else if (kind === 'party') {
+      var cols = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff'];
+      for (i = 0; i < 10; i++) { ph = (q + i * 0.07) % 1; a = (i / 10) * TAU; r = ph * 34; x = cx + Math.cos(a) * r; y = cy - 6 + Math.sin(a) * r + ph * ph * 22; ctx.globalAlpha = 1 - ph * 0.8; ctx.fillStyle = cols[i % 5]; ctx.save(); ctx.translate(x, y); ctx.rotate(a + ph * 6); ctx.fillRect(-2, -1, 4, 2.2); ctx.restore(); }
+    } else if (kind === 'cool' || kind === 'spin') {
+      for (i = 0; i < 4; i++) { var tw = 0.5 + 0.5 * Math.sin(q * TAU * 2 + i * 1.9); spark(cx + (rnd(i, 4) * 2 - 1) * 32, cy + (rnd(i, 5) * 2 - 1) * 30, (1.5 + rnd(i, 6) * 2) * tw + 0.3, 0.3 + 0.7 * tw); }
+    }
+    ctx.restore();
+  }
+  function drawRunsAlive(ctx, text, x0, cy, p, speed){
+    var runs = splitRuns(text), fx = [];
+    if (!runs.some(function(r){ return r.e; })) { ctx.fillText(text, x0, cy); return null; }
+    var x = x0;
+    runs.forEach(function(r){
+      var w = ctx.measureText(r.t).width;
+      if (r.e) { var k = aliveKind(r.t); ctx.save(); aliveTransform(ctx, k, p, speed, x + w / 2, cy); ctx.fillText(r.t, x, cy); ctx.restore(); fx.push({ kind: k, cx: x + w / 2, cy: cy }); }
+      else ctx.fillText(r.t, x, cy);
+      x += w;
+    });
+    return fx;
+  }
+  // Emoji palitrasi: bosilsa matnga (kursor joyiga) qo'shiladi
+  (function(){
+    var host = textInput && textInput.closest('.field'); if (!host) return;
+    var wrap = document.createElement('div'); wrap.className = 'field'; wrap.id = 'title-emojiField';
+    wrap.innerHTML = '<label>Jonli emoji qo\u2018shish</label><div class="mlx-pal" id="title-emojiPal">' + PALETTE.map(function(em){ return '<button type="button" data-em="' + em + '" aria-label="' + em + '">' + em + '</button>'; }).join('') + '</div>';
+    host.parentNode.insertBefore(wrap, host.nextSibling);
+    wrap.addEventListener('click', function(ev){
+      var b = ev.target.closest('button[data-em]'); if (!b) return;
+      var v = textInput.value, s = typeof textInput.selectionStart === 'number' ? textInput.selectionStart : v.length, en = typeof textInput.selectionEnd === 'number' ? textInput.selectionEnd : s;
+      if (s === 0 && en === 0 && v.length && document.activeElement !== textInput) { s = en = v.length; }
+      textInput.value = v.slice(0, s) + b.dataset.em + v.slice(en);
+      var pos = s + b.dataset.em.length; try { textInput.setSelectionRange(pos, pos); } catch (er) {}
+      textInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  })();
+
   function tokensOf(text){
     if (splitMode.value === 'strip') return stripTokens(text);
-    if (splitMode.value === 'char') return Array.from(text.replace(/\s+/g, ''));
-    if (splitMode.value === 'syllable') return syllabify(text);
-    return text.split(/\s+/).filter(Boolean);
+    if (splitMode.value === 'char') return graphemes(text.replace(/\s+/g, ''));
+    if (splitMode.value === 'syllable') return splitEmojiTokens(syllabify(text));
+    return splitEmojiTokens(text.split(/\s+/).filter(Boolean));
   }
 
   var genId = 0, exporting = false, pendingLive = false, liveT = null;

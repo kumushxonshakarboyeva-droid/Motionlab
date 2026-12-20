@@ -1,0 +1,28 @@
+/* Copy / Combine Emoji Set oynasi */
+.mls{position:fixed;inset:0;z-index:9998;background:#10131b;color:#fff;overflow:auto;font-family:Inter,Arial,sans-serif;-webkit-overflow-scrolling:touch}
+.mls-head{display:flex;align-items:center;gap:12px;padding:16px 16px 8px;position:sticky;top:0;background:#10131b;z-index:2}
+.mls-back{border:0;background:#202633;color:#fff;border-radius:14px;padding:11px 15px;font-size:18px}
+.mls-title{font-size:20px;font-weight:800}
+.mls-sub{font-size:13px;opacity:.65;margin-top:2px}
+.mls-body{padding:8px 16px calc(40px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.mls label{font-size:13px;opacity:.75;margin-top:6px}
+.mls textarea,.mls input[type=text]{width:100%;box-sizing:border-box;border:1px solid #2d3443;background:#171b26;color:#fff;border-radius:14px;padding:13px 14px;font-size:15px;font-family:inherit}
+.mls textarea{resize:vertical;min-height:64px}
+.mls-row{display:flex;gap:8px}.mls-row input{flex:1;min-width:0}
+.mls-btn{border:1px solid #2d3443;background:#1b2130;color:#fff;border-radius:14px;padding:13px 16px;font-size:15px;font-weight:700}
+.mls-btn:disabled{opacity:.45}
+.mls-primary{background:linear-gradient(135deg,#7d5cff,#b25cff);border-color:transparent;padding:15px 16px}
+.mls-dice{padding:0 16px;font-size:20px}
+.mls-info{display:grid;gap:8px}
+.mls-set{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 13px;border-radius:12px;background:#171b26;border:1px solid #2d3443;font-size:14px}
+.mls-set span{opacity:.65;white-space:nowrap;font-size:12px}
+.mls-total{padding:6px 2px;font-size:14px}.mls-total.bad{color:#ff7a7a}
+.mls-hint,.mls-note{font-size:12px;opacity:.55;line-height:1.45}
+.mls-warn{padding:11px 13px;border-radius:12px;background:#3a2f12;border:1px solid #6b5518;color:#ffd98a;font-size:13px}
+.mls-prog{display:grid;gap:8px}
+.mls-bar{height:12px;border-radius:999px;background:#202633;overflow:hidden}
+.mls-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3a8dff,#7d5cff);transition:width .25s}
+.mls-progtxt{font-size:13px;opacity:.8}
+.mls-status{min-height:20px;font-size:14px;line-height:1.4;word-break:break-word}
+.mls-status.ok{color:#5ee08a}.mls-status.err{color:#ff7a7a}
+.mls-actions{display:grid;gap:8px}
