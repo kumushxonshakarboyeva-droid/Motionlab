@@ -557,6 +557,192 @@ async def create_sticker_pack(
 
 
 # ============================================================
+# EMOJI SET COPY / COMBINE
+# Boshqa to'plam(lar)dagi emoji/stikerlarni foydalanuvchining yangi to'plamiga ko'chiradi.
+# Ilova ishni bo'laklab (offset/limit) chaqiradi: /info -> /copy (takroran).
+# ============================================================
+
+_SET_LINK_RE = re.compile(r"(?:t(?:elegram)?\.me/(?:addemoji|addstickers)/|tg://addemoji\?set=|tg://addstickers\?set=)([A-Za-z0-9_]+)", re.I)
+
+
+def _parse_set_sources(raw: str) -> List[str]:
+    """Havola yoki oddiy nomlardan to'plam nomlarini ajratadi (takrorlarsiz, tartibni saqlab)."""
+    names: List[str] = []
+    for part in re.split(r"[\s,;]+", raw or ""):
+        part = part.strip()
+        if not part:
+            continue
+        m = _SET_LINK_RE.search(part)
+        name = m.group(1) if m else (part if re.fullmatch(r"[A-Za-z0-9_]{1,64}", part) else "")
+        if not name:
+            raise HTTPException(status_code=400, detail=f"Havola noto‘g‘ri: {part[:60]}")
+        if name.lower() not in [n.lower() for n in names]:
+            names.append(name)
+    if not names:
+        raise HTTPException(status_code=400, detail="To‘plam havolasini kiriting.")
+    if len(names) > 10:
+        raise HTTPException(status_code=400, detail="Bir vaqtda ko‘pi bilan 10 ta to‘plam.")
+    return names
+
+
+async def _get_set(name: str) -> dict:
+    try:
+        return await telegram_api("getStickerSet", data={"name": name})
+    except HTTPException as exc:
+        if "STICKERSET_INVALID" in str(exc.detail).upper():
+            raise HTTPException(status_code=404, detail=f"To‘plam topilmadi: {name}")
+        raise
+
+
+def _set_kind(st: dict) -> str:
+    return st.get("sticker_type") or "regular"
+
+
+def _set_limit(kind: str) -> int:
+    return 200 if kind == "custom_emoji" else 120
+
+
+async def _load_sets(raw: str) -> List[dict]:
+    sets = [await _get_set(n) for n in _parse_set_sources(raw)]
+    kinds = {_set_kind(s) for s in sets}
+    if "mask" in kinds:
+        raise HTTPException(status_code=400, detail="Mask to‘plamlarni ko‘chirib bo‘lmaydi.")
+    if len(kinds) > 1:
+        raise HTTPException(status_code=400, detail="Emoji va stiker to‘plamlarini birlashtirib bo‘lmaydi. Bir turdagilarni tanlang.")
+    return sets
+
+
+def _sticker_format(stk: dict) -> str:
+    if stk.get("is_video"):
+        return "video"
+    if stk.get("is_animated"):
+        return "animated"
+    return "static"
+
+
+@app.post("/api/emoji-set/info")
+async def emoji_set_info(
+    init_data: str = Header(default="", alias="X-Telegram-Init-Data"),
+    sources: str = Form(...),
+):
+    validate_init_data(init_data)
+    sets = await _load_sets(sources)
+    kind = _set_kind(sets[0])
+    total = sum(len(s.get("stickers", [])) for s in sets)
+    limit = _set_limit(kind)
+    return {
+        "ok": True,
+        "sticker_type": kind,
+        "sets": [
+            {"name": s["name"], "title": s.get("title", s["name"]),
+             "count": len(s.get("stickers", [])), "sticker_type": _set_kind(s)}
+            for s in sets
+        ],
+        "total": total,
+        "limit": limit,
+        "over_limit": total > limit,
+    }
+
+
+async def _download_file(file_id: str) -> tuple:
+    info = await telegram_api("getFile", data={"file_id": file_id})
+    path = info.get("file_path")
+    if not path:
+        raise HTTPException(status_code=502, detail="Telegram fayl yo‘lini bermadi.")
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=20.0)) as client:
+            r = await client.get(f"https://api.telegram.org/file/bot{BOT_TOKEN}/{path}")
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Faylni yuklab bo‘lmadi: {exc}")
+    if r.status_code != 200:
+        raise HTTPException(status_code=502, detail="Telegram faylni bermadi.")
+    return path.rsplit("/", 1)[-1], r.content
+
+
+async def _add_copied(user_id: int, short_name: str, title: str, kind: str, stk: dict, create: bool):
+    """Bitta stiker/emojini yangi (create=True) yoki mavjud to'plamga qo'shadi. Avval file_id, bo'lmasa fayl qayta yuklanadi."""
+    emoji = stk.get("emoji") or "✨"
+    fmt = _sticker_format(stk)
+
+    async def attempt(ref, files):
+        item = {"sticker": ref, "format": fmt, "emoji_list": [emoji]}
+        if create:
+            await telegram_api("createNewStickerSet", data={
+                "user_id": str(user_id), "name": short_name, "title": title, "sticker_type": kind,
+                "stickers": json.dumps([item], ensure_ascii=False, separators=(",", ":"))}, files=files)
+        else:
+            await telegram_api("addStickerToSet", data={
+                "user_id": str(user_id), "name": short_name,
+                "sticker": json.dumps(item, ensure_ascii=False, separators=(",", ":"))}, files=files)
+
+    try:
+        await attempt(stk["file_id"], None)
+    except HTTPException as first:
+        # file_id qabul qilinmadi: faylni yuklab, qayta jo'natamiz
+        try:
+            fname, content = await _download_file(stk["file_id"])
+            await attempt("attach://f0", [("f0", (fname, content, "application/octet-stream"))])
+        except HTTPException:
+            raise first
+
+
+@app.post("/api/emoji-set/copy")
+async def emoji_set_copy(
+    init_data: str = Header(default="", alias="X-Telegram-Init-Data"),
+    sources: str = Form(...),
+    title: str = Form(...),
+    pack_name: str = Form(...),
+    offset: int = Form(0),
+    limit: int = Form(10),
+):
+    user = validate_init_data(init_data)
+    title = title.strip()
+    if not 1 <= len(title) <= 64:
+        raise HTTPException(status_code=400, detail="To‘plam nomi 1–64 belgi bo‘lsin.")
+    offset = max(0, offset)
+    limit = max(1, min(limit, 20))
+
+    sets = await _load_sets(sources)
+    kind = _set_kind(sets[0])
+    flat: List[dict] = []
+    for s in sets:
+        flat.extend(s.get("stickers", []))
+    total = len(flat)
+    cap = _set_limit(kind)
+    if total > cap:
+        raise HTTPException(status_code=400, detail=f"Bitta to‘plamga ko‘pi bilan {cap} ta sig‘adi (jami {total}).")
+
+    short_name = normalize_pack_name(pack_name)
+    exists = True
+    try:
+        await telegram_api("getStickerSet", data={"name": short_name})
+    except HTTPException as exc:
+        if "STICKERSET_INVALID" in str(exc.detail).upper():
+            exists = False
+        else:
+            raise
+
+    chunk = flat[offset: offset + limit]
+    processed = 0
+    for stk in chunk:
+        await _add_copied(user["id"], short_name, title, kind, stk, create=not exists)
+        exists = True
+        processed += 1
+
+    next_offset = offset + processed
+    base = "addemoji" if kind == "custom_emoji" else "addstickers"
+    return {
+        "ok": True,
+        "pack_name": short_name,
+        "pack_url": f"https://t.me/{base}/{short_name}",
+        "processed": processed,
+        "next_offset": next_offset,
+        "total": total,
+        "done": next_offset >= total,
+    }
+
+
+# ============================================================
 # RECRAFT AI — optional server-side image generation
 # ============================================================
 
